@@ -52,6 +52,7 @@ Environment variables for the Play service (frontend and pusher).
 | `OPENID_LOCALE_CLAIM` | No | JWT claim to use for user locale. Defaults to 'locale' |
 | `OPENID_WOKA_NAME_POLICY` | No | Policy for avatar naming: 'user_input', 'allow_override_opid', or 'force_opid' |
 | `OPENID_TAGS_CLAIM` | No | JWT claim containing user tags/roles |
+| `OPENID_TAGS_MAPPING` | No | JSON object mapping provider groups to WorkAdventure tag arrays, e.g. {"r-cto":["editor"]}. Unmapped groups are dropped. Without this setting, tags pass through. |
 | `EXTERNAL_PRESENCE_API_TOKEN` | No | Dedicated credential for external-presence events at /external-module/event; never exposed to browsers |
 | `DISABLE_ANONYMOUS` | No | If true, anonymous users cannot access the platform. Defaults to false |
 | `PROMETHEUS_AUTHORIZATION_TOKEN` | No | The token to access the Prometheus metrics. |

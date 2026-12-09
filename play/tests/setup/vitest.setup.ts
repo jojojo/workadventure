@@ -1,5 +1,25 @@
 import type { FrontConfigurationInterface } from "../../src/common/FrontConfigurationInterface";
 
+// Node can expose an unavailable localStorage global that shadows jsdom's browser storage.
+if (typeof window !== "undefined" && typeof globalThis.localStorage === "undefined") {
+    const values = new Map<string, string>();
+    const storage: Storage = {
+        get length() {
+            return values.size;
+        },
+        key: (index: number) => Array.from(values.keys())[index] ?? null,
+        getItem: (key: string) => values.get(String(key)) ?? null,
+        setItem: (key: string, value: string) => values.set(String(key), String(value)),
+        removeItem: (key: string) => values.delete(String(key)),
+        clear: () => values.clear(),
+    };
+    Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        writable: true,
+        value: storage,
+    });
+}
+
 // Vitest setup: provide a minimal MediaStream polyfill for Node test environment
 
 class MediaStreamPolyfill {

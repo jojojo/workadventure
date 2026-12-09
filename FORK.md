@@ -9,7 +9,7 @@ redondante, après vérification et migration éventuelle.
 
 ## Référence et états
 
-- Dernière release officielle fusionnée : **`v1.35.0`**, synchronisation du 24 novembre 2026 (déployée le même jour).
+- Dernière release officielle fusionnée : **`v1.35.3`**, synchronisation du 9 décembre 2026 (validation et déploiement en cours).
 - Dernière fonctionnalité spécifique commitée à la création de cet inventaire : Google Meet, `80bf3c9e6`.
 - Inventaire établi le **29 octobre 2026** à partir de `git diff v1.34.4 HEAD` et des changements locaux.
 - La reprise de session Matrix et les salles Google Meet sont déployées depuis le 2 novembre 2026 ; leur validation avec un compte réel reste à confirmer.
@@ -77,6 +77,30 @@ Mettre cette référence et les états à jour après chaque fusion, remplacemen
   PNG public vérifié, identifiant accepté par le service, catalogue publié et aucun changement d'identifiant
   de conteneur ni de compteur de redémarrage pendant l'import. Sauvegarde privée :
   `/Users/johancappi/.local/state/workadventure/deployments/woka-imports/20261102-100713-9d6eda52`.
+
+## Examen de la v1.35.3 — 9 décembre 2026
+
+Référence figée : tag officiel `v1.35.3` (`8bac92e26`), incluant v1.35.1 et v1.35.2.
+Fusion sans conflit depuis notre v1.35.0. Les changements ultérieurs de master, notamment
+l'authentification administrateur Matrix par jeton, ne font pas partie de cette mise à jour.
+
+| Adaptation | Décision après examen de v1.35.0..v1.35.3 et du code officiel |
+| --- | --- |
+| Présence externe / 3CX | Conserver : aucun producteur externe équivalent ; l'amont remplace `beforeunload` par `pagehide`, sans modifier notre priorité téléphonique ni le transport des événements. |
+| Profil Matrix | Conserver : aucune option officielle équivalente à `MATRIX_AUTO_SYNC` ou à la synchronisation manuelle d'avatar. |
+| Reprise / renouvellement Matrix | Conserver : wrapper et reprise SSO inchangés dans ces releases ; les changements officiels portent sur le dialogue de vérification et le retrait d'une méthode serveur inutilisée. |
+| Google Meet | Conserver : pas de module auto-hébergé équivalent ; cycle de vie et isolation des médias préservés. La compatibilité desktop signalée le 26 novembre reste hors périmètre de cette release. |
+| OpenID / locale | Conserver : claim de nom et protection de la locale inchangés en amont. |
+| URL de cartes | Conserver : support `/_/` toujours absent de l'autorisation officielle. Utiliser une URL de fichier WAM, par exemple `/~/mon-bureau/hall.wam`, et non un dossier. |
+| Types d'espace Back | Conserver : l'amont utilise encore `parse` ; notre protection Node 24 reste nécessaire. |
+| Avatars haute résolution | Conserver : chargement/découpage et canvas spécifiques non remplacés par l'amont. Le patch Phaser officiel est actualisé pour corriger les premières colonnes de tuiles GPU. |
+| Catalogue Woka / compagnons et avatar Johan | Conserver : aucun équivalent officiel ; données, volume, ressources et identifiants inchangés. |
+| CI / construction / déploiement | Conserver : gardes de publication, construction sans secrets Sentry, cache npm et contrôles Portainer restent nécessaires. Pas de nouveau service ni de migration de données. |
+
+Sauvegarde préliminaire de la stack effective, des références d'images et du catalogue personnalisé :
+`/Users/johancappi/.local/state/workadventure/deployments/pre-v1.35.3-20261209-110217`.
+La production relevée utilise six services et les images v1.35.0-déployées le 24 novembre.
+Validation préliminaire : 83 tests Back, 41 tests frontend ciblés et 46 tests des outils Python passent. Le contrôle navigateur des avatars 32/64/128 px passe. Le patch Phaser officiel est appliqué par `npm ci`. Le setup Vitest fournit un stockage mémoire lorsque Node expose un `localStorage` indisponible, pour les nouveaux tests officiels. Les contrôles complets et le déploiement restent en cours ; les vérifications avec des comptes réels restent distinctes des tests automatisés.
 
 ## Examen de la v1.35.0 — 24 novembre 2026
 
@@ -383,12 +407,12 @@ médias WorkAdventure pendant la participation déclarée.
 Pour retrouver les écarts sans confondre historique officiel et adaptations locales :
 
 ```sh
-git diff --name-status v1.35.0 HEAD
-git diff --stat v1.35.0 HEAD
+git diff --name-status v1.35.3 HEAD
+git diff --stat v1.35.3 HEAD
 git log --first-parent --oneline
 ```
 
-Remplacer `v1.35.0` par la référence mise à jour en tête de ce fichier. Examiner aussi `git diff` pour les
+Remplacer `v1.35.3` par la référence mise à jour en tête de ce fichier. Examiner aussi `git diff` pour les
 changements en cours. La comparaison est un outil d'inventaire : ne pas remettre en bloc tous les fichiers
 à la version officielle, ni considérer chaque ancien commit comme un correctif encore nécessaire.
 

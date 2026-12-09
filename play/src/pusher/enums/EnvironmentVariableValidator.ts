@@ -12,6 +12,8 @@ import {
 
 import { compareDesktopToRelease, DESKTOP_RELEASE_PATTERN } from "../../common/DesktopVersionPolicy";
 
+import { openIDTagsMappingSchema } from "../services/OpenIDTags";
+
 const desktopRelease = z
     .string()
     .regex(DESKTOP_RELEASE_PATTERN, "Use an exact stable version, e.g. 1.2.3")
@@ -275,6 +277,11 @@ export const EnvironmentVariables = z.object({
         "Policy for avatar naming: 'user_input', 'allow_override_opid', or 'force_opid'",
     ),
     OPENID_TAGS_CLAIM: z.string().optional().describe("JWT claim containing user tags/roles"),
+    OPENID_TAGS_MAPPING: openIDTagsMappingSchema
+        .optional()
+        .describe(
+            'JSON object mapping provider groups to WorkAdventure tag arrays, e.g. {"r-cto":["editor"]}. Unmapped groups are dropped. Without this setting, tags pass through.',
+        ),
     EXTERNAL_PRESENCE_API_TOKEN: z
         .string()
         .min(32)

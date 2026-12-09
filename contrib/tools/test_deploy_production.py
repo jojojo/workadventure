@@ -26,6 +26,35 @@ def container(service="play"):
 
 
 class DeploymentSafetyTests(unittest.TestCase):
+    def test_oidc_group_policy_replaces_only_play_settings_and_removes_bypasses(self):
+        for indent in ("    ", "      "):
+            before = {"play": container(), "back": container("back")}
+            before["play"]["Config"]["Env"] += ["OPENID_SCOPE=openid profile email", "MAP_EDITOR_ALLOW_ALL_USERS=true",
+                "MAP_EDITOR_ALLOWED_USERS=previous@example.org"]
+            original = ("services:\n  play:\n    image: play:old\n    environment:\n" +
+                "".join(indent + "- " + x + "\n" for x in before["play"]["Config"]["Env"]) +
+                "    volumes: [data:/data]\n  back:\n    image: back:old\n    environment:\n      - SECRET=other\n")
+            changed, expected = deploy.configure_oidc_editor_group(original, before, "r-cto")
+            env = deploy.environment_values(expected["play"]["Config"]["Env"])
+            self.assertEqual(env["OPENID_SCOPE"], "openid profile email groups")
+            self.assertEqual(env["OPENID_TAGS_CLAIM"], "groups")
+            self.assertEqual(json.loads(env["OPENID_TAGS_MAPPING"]), {"r-cto": ["editor"]})
+            self.assertEqual(env["MAP_EDITOR_ALLOW_ALL_USERS"], "false")
+            self.assertEqual(env["MAP_EDITOR_ALLOWED_USERS"], "")
+            self.assertEqual(env["SECRET"], "private")
+            self.assertEqual(expected["back"], before["back"])
+            self.assertIn("    volumes: [data:/data]\n  back:\n    image: back:old\n    environment:\n      - SECRET=other\n", changed)
+            self.assertEqual(deploy.configure_oidc_editor_group(changed, expected, "r-cto"), (changed, expected))
+            self.assertEqual(deploy.environment_values(before["play"]["Config"]["Env"])["MAP_EDITOR_ALLOW_ALL_USERS"], "true")
+
+    def test_oidc_group_policy_rejects_ambiguous_yaml_and_invalid_groups(self):
+        before = {"play": container()}
+        with self.assertRaises(deploy.DeploymentError):
+            deploy.configure_oidc_editor_group("services:\n  play:\n    environment:\n      SECRET: private\n", before, "r-cto")
+        for group in ("", "r-cto\nOTHER=value", "${GROUP}", "a:b"):
+            with self.assertRaises(deploy.DeploymentError):
+                deploy.configure_oidc_editor_group("", before, group)
+
     def test_release_service_lists_preserve_rollback_compatibility(self):
         self.assertIn("uploader", deploy.services_for_release("v1.34.5"))
         self.assertNotIn("uploader", deploy.services_for_release("v1.35.0"))

@@ -160,3 +160,18 @@ Les releases antérieures restent prises en charge par le script pour un déploi
 
 La stack Eoloa relevée le 24 novembre 2026 n'utilise pas LiveKit ; le changement des versions
 LiveKit de l'amont ne demande donc aucun ajout de service dans cette stack.
+
+## Édition réservée à un groupe OIDC
+
+Le déploiement peut configurer explicitement la correspondance Cloudron vers les droits d'édition :
+
+```sh
+npm run prod:deploy -- --release v1.35.3 --map-editor-oidc-group r-cto
+```
+
+Cette option ajoute le scope `groups`, utilise le claim `groups`, configure
+`OPENID_TAGS_MAPPING={"r-cto":["editor"]}`, désactive `MAP_EDITOR_ALLOW_ALL_USERS` et vide
+`MAP_EDITOR_ALLOWED_USERS`. Les autres groupes ne sont pas transmis comme tags. Elle sauvegarde la
+configuration effective avant changement et conserve le retour arrière habituel. Les déploiements suivants
+préservent ces réglages sans nécessiter l'option. Après migration, se reconnecter via Cloudron ; recharger
+la page pour réévaluer une appartenance modifiée. Une connexion ouverte n'est pas expulsée automatiquement.

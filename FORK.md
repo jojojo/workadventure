@@ -372,6 +372,23 @@ médias WorkAdventure pendant la participation déclarée.
   réellement utilisés et les sessions renouvelées avant de retirer les adaptations ; ne pas recopier un
   correctif de refresh token déjà présent dans la release officielle.
 
+### Groupes OIDC vers tags — configuration r-cto
+
+- `OPENID_TAGS_MAPPING` définit un objet JSON de correspondance groupe → liste de tags.
+  Lorsqu'il est configuré, seuls les tags explicitement associés sont transmis ; les groupes non associés,
+  y compris des noms `admin` ou `editor`, ne donnent aucun droit. Sans configuration, les tags directs sont conservés.
+- Production souhaitée : claim `groups`, scope `groups` ajouté, correspondance `{"r-cto":["editor"]}`.
+  `MAP_EDITOR_ALLOW_ALL_USERS=false` et `MAP_EDITOR_ALLOWED_USERS` vide retirent les autorisations globales
+  et nominatives. Les membres du groupe exact `r-cto` peuvent éditer ; les autres restent visiteurs.
+- Les claims invalides ne donnent aucun tag ; une configuration JSON invalide empêche le démarrage.
+  `/me` réévalue les tags depuis UserInfo même sans renouvellement OAuth et renouvelle le JWT si les droits changent.
+  Une connexion déjà ouverte n'est pas expulsée : recharger la page pour réévaluer les droits.
+- Validation ciblée : correspondances, groupes non autorisés, claims invalides, retrait d'un groupe,
+  login et renouvellement, autorisation LocalAdmin pour les URLs `~/` et `_/`, migration Compose et retour arrière.
+- Déploiement en cours ; l'appartenance réelle doit être vérifiée par une nouvelle connexion Cloudron.
+- **Retrait possible :** correspondance officielle configurable avec exclusion des groupes non associés,
+  validation et actualisation des tags au contrôle de session dans l'édition auto-hébergée.
+
 ### Formats d'URL des cartes en auto-hébergement — actif
 
 - `play/src/pusher/services/LocalAdmin.ts` accepte les chemins `~/…` et `_/…` pour déterminer les droits

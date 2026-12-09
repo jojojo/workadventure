@@ -44,6 +44,7 @@ export const OPID_USERNAME_CLAIM = "username";
 export const OPID_DISPLAY_NAME_CLAIM = "name";
 export const OPID_LOCALE_CLAIM = "locale";
 export const OPID_WOKA_NAME_POLICY: OpidWokaNamePolicy = "user_input";
+export const OPENID_TAGS_MAPPING = undefined;
 export const OPID_TAGS_CLAIM = "tags";
 export const DISABLE_ANONYMOUS = false;
 export const PROMETHEUS_AUTHORIZATION_TOKEN: string | undefined = undefined;

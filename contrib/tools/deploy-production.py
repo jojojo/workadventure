@@ -294,6 +294,39 @@ def enable_external_presence(compose, before, token_file):
     return compose[:block.start()] + changed + compose[block.end():], expected
 
 
+def configure_oidc_editor_group(compose, before, group):
+    require(bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", group)), "Nom de groupe OIDC invalide.")
+    old_env = environment_values(before["play"]["Config"]["Env"])
+    scopes = (old_env.get("OPENID_SCOPE") or old_env.get("OPID_SCOPE") or "openid profile email").split()
+    settings = {
+        "OPENID_SCOPE": " ".join(dict.fromkeys([*scopes, "groups"])),
+        "OPENID_TAGS_CLAIM": "groups",
+        "OPENID_TAGS_MAPPING": json.dumps({group: ["editor"]}, separators=(",", ":")),
+        "MAP_EDITOR_ALLOW_ALL_USERS": "false",
+        "MAP_EDITOR_ALLOWED_USERS": "",
+    }
+    blocks = list(re.finditer(r"^  play:[ \t]*\n(?:(?!^  [a-zA-Z0-9_-]+:|^\S).)*", compose, re.M | re.S))
+    require(len(blocks) == 1, "Service Play ambigu pour la configuration OIDC.")
+    block = blocks[0]
+    content = block.group()
+    environment = re.search(r"^(    environment:[ \t]*\n)([ ]{4,})- ", content, re.M)
+    require(len(re.findall(r"^    environment:[ \t]*$", content, re.M)) == 1 and environment is not None,
+            "Liste environment Play attendue pour la configuration OIDC.")
+    indentation = environment[2]
+    # Only replace literal list entries. Reject ambiguous YAML rather than changing unrelated settings.
+    for key in settings:
+        pattern = rf"^{indentation}- [\"']?{key}=[^\n]*\n"
+        content, count = re.subn(pattern, "", content, flags=re.M)
+        require(count <= 1 and key not in content, "Configuration OIDC ambiguë dans le Compose.")
+    insertion = content.index("\n", environment.start()) + 1
+    entries = "".join(indentation + "- " + json.dumps(key + "=" + value) + "\n" for key, value in settings.items())
+    changed = content[:insertion] + entries + content[insertion:]
+    expected = copy.deepcopy(before)
+    expected["play"]["Config"]["Env"] = [x for x in before["play"]["Config"]["Env"]
+        if x.split("=", 1)[0] not in settings] + [key + "=" + value for key, value in settings.items()]
+    return compose[:block.start()] + changed + compose[block.end():], expected
+
+
 def validate_compose(compose_file, stack_env, directory):
     log_file = directory / "compose-validation.log"
     save(log_file, "")
@@ -375,7 +408,9 @@ def checks(directory):
                   "tests/front/ExternalModule/GoogleMeetSession.test.ts",
                   "tests/front/ExternalModule/GoogleMeetPanel.test.ts", "tests/front/ExternalModule/GoogleMeetMedia.test.ts",
                   "tests/pusher/CustomWokas.test.ts", "tests/pusher/ExternalPresenceService.test.ts",
-                  "tests/pusher/ExternalModuleToken.test.ts"]),
+                  "tests/pusher/ExternalModuleToken.test.ts", "tests/pusher/OpenIDTags.test.ts",
+                  "tests/pusher/OpenIDTagsIntegration.test.ts", "tests/pusher/OpenIDClientRefresh.test.ts",
+                  "tests/pusher/AuthenticateControllerMe.test.ts"]),
         ("back", ["npm", "test", "--", "--run", "tests/Space.test.ts"])]
     for index, (package, command) in enumerate(commands):
         say(f"Validation {package} : {' '.join(command)}")
@@ -483,6 +518,8 @@ def deploy(api, args, state):
     if getattr(args, "external_presence_token_file", None):
         candidate, expected_settings = enable_external_presence(candidate, expected_settings,
                                                                args.external_presence_token_file.expanduser())
+    if getattr(args, "map_editor_oidc_group", None):
+        candidate, expected_settings = configure_oidc_editor_group(candidate, expected_settings, args.map_editor_oidc_group)
     save(directory / "stack-before.json", stack)
     save(directory / "inspect-before.json", before)
     save(directory / "compose-before.yml", compose)
@@ -535,6 +572,7 @@ def main():
                                help="Installer le volume persistant pour les Woka personnalisés (une fois)")
     deploy_parser.add_argument("--external-presence-token-file", type=Path,
                                help="Configurer le secret privé 600 du module présence (une fois)")
+    deploy_parser.add_argument("--map-editor-oidc-group", help="Réserver l'édition au groupe OIDC indiqué via le claim groups")
     commands.add_parser("rollback", help="Restaurer une sauvegarde créée par ce script").add_argument("backup", type=Path)
     args = parser.parse_args()
     os.umask(0o077)

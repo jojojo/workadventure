@@ -281,8 +281,10 @@ export class AuthenticateController extends BaseHttpController {
                                   console.warn("Error while checking token auth", err);
                                   throw new errors.JWTInvalid("Invalid token");
                               });
-                // A renewal stands for a new login: use the current claims so that removed tags are not carried over
-                const { username, locale, tags } = checkResult?.refreshed ? checkResult.claims : authTokenData;
+                const { username, locale } = checkResult?.refreshed ? checkResult.claims : authTokenData;
+                // UserInfo is authoritative for privileges even while the access token is still valid.
+                const tags = checkResult ? checkResult.claims.tags : authTokenData.tags;
+                const tagsChanged = JSON.stringify(tags ?? []) !== JSON.stringify(authTokenData.tags ?? []);
 
                 //Get user data from Admin Back Office
                 //This is very important to create User Local in LocalStorage in WorkAdventure
@@ -318,20 +320,23 @@ export class AuthenticateController extends BaseHttpController {
                     return;
                 }
 
-                const authToken = checkResult.refreshed
-                    ? await jwtTokenManager.createAuthToken(
-                          authTokenData.identifier,
-                          checkResult.accessToken,
-                          username,
-                          locale,
-                          tags,
-                          authTokenData.matrixUserId,
-                          checkResult.encryptedRefreshToken,
-                      )
-                    : token;
+                const authToken =
+                    checkResult.refreshed || tagsChanged
+                        ? await jwtTokenManager.createAuthToken(
+                              authTokenData.identifier,
+                              checkResult.accessToken,
+                              username,
+                              locale,
+                              tags,
+                              authTokenData.matrixUserId,
+                              checkResult.encryptedRefreshToken,
+                          )
+                        : token;
 
                 const safeUserInfo = { ...checkResult.userInfo };
                 delete safeUserInfo.locale;
+                delete safeUserInfo.tags;
+                delete safeUserInfo.canEdit;
                 res.json({
                     username,
                     authToken,

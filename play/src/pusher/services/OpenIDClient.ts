@@ -15,7 +15,10 @@ import {
     OPID_ACCESS_TYPE,
     SECRET_KEY,
     OPID_TAGS_CLAIM,
+    OPENID_TAGS_MAPPING,
 } from "../enums/EnvironmentVariable";
+
+import { resolveOpenIDTags } from "./OpenIDTags";
 
 const OIDC_COOKIE_OPTIONS = {
     httpOnly: true,
@@ -298,7 +301,7 @@ function userClaims(userInfo: Record<string, unknown>) {
     return {
         username: userInfo[OPID_DISPLAY_NAME_CLAIM] as string,
         locale: userInfo[OPID_LOCALE_CLAIM] as string,
-        tags: userInfo[OPID_TAGS_CLAIM] as string[],
+        tags: resolveOpenIDTags(userInfo[OPID_TAGS_CLAIM], OPENID_TAGS_MAPPING),
     };
 }
 

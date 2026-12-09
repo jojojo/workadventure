@@ -10,6 +10,7 @@ import { AxiosError } from "axios";
 import { AbortError } from "@workadventure/shared-utils/src/Abort/AbortError";
 import type { FetchMemberDataByUuidResponse } from "../services/AdminApi";
 import type { AdminSocketTokenData } from "../services/JWTTokenManager";
+import { guestInvitationService } from "../services/GuestInvitationService";
 import { jwtTokenManager, tokenInvalidException } from "../services/JWTTokenManager";
 import { socketManager } from "../services/SocketManager";
 import {
@@ -37,6 +38,7 @@ import type { PusherWebSocket } from "../services/PusherWebSocket";
 
 type PendingAnswerMessage = Omit<AnswerMessage, "answer"> & { answer?: AnswerMessage["answer"] };
 
+const guestSocketCleanup = new WeakMap<PusherWebSocket, () => void>();
 const debug = Debug("pusher:requests");
 const ADMIN_WS_BACKPRESSURE_DRAIN_TIMEOUT_MS = 10_000;
 
@@ -319,6 +321,10 @@ export class IoSocketController {
                               : query.characterTextureIds;
 
                     const tokenData = token ? await jwtTokenManager.verifyJWTToken(token) : null;
+                    if (tokenData?.guestInvitationId)
+                        await guestInvitationService.assertActive(tokenData.guestInvitationId, roomId).catch(() => {
+                            throw new errors.JWTInvalid("Invitation invalid for this room");
+                        });
 
                     if (DISABLE_ANONYMOUS && !tokenData) {
                         throw new Error("Expecting token");
@@ -408,6 +414,12 @@ export class IoSocketController {
                             }
                             throw err;
                         }
+                        if (tokenData?.guestInvitationId) {
+                            userData.canEdit = false;
+                            userData.canRecord = false;
+                            userData.tags = [];
+                            userData.activatedInviteUser = false;
+                        }
                         memberTags = userData.tags;
                         memberVisitCardUrl = userData.visitCardUrl;
                         characterTextures = userData.characterTextures;
@@ -432,6 +444,7 @@ export class IoSocketController {
 
                     const socketData: ConnectingSocketData = {
                         rejected: false,
+                        guestInvitationId: tokenData?.guestInvitationId,
                         token: token && typeof token === "string" ? token : "",
                         roomId,
                         userId: undefined,
@@ -509,6 +522,21 @@ export class IoSocketController {
             open: async (socket) => {
                 debug("WebSocket connection established");
 
+                const inviteId = socket.getUserData().guestInvitationId;
+                if (inviteId) {
+                    try {
+                        await guestInvitationService.assertActive(inviteId, socket.getUserData().roomId);
+                        guestSocketCleanup.set(
+                            socket,
+                            guestInvitationService.watch(inviteId, () =>
+                                socket.end(1008, "Invitation expired or revoked"),
+                            ),
+                        );
+                    } catch {
+                        socket.end(1008, "Invitation expired or revoked");
+                        return;
+                    }
+                }
                 await socketManager.handleConnectToRoom(socket);
 
                 // Performance test
@@ -1159,6 +1187,8 @@ export class IoSocketController {
                 });
             },
             close: (socket) => {
+                guestSocketCleanup.get(socket)?.();
+                guestSocketCleanup.delete(socket);
                 socketManager.cleanupSocket(socket);
             },
         });

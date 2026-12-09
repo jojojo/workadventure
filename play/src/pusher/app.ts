@@ -33,6 +33,7 @@ import { MatrixRoomAreaController } from "./controllers/MatrixRoomAreaController
 import { LocalScriptController } from "./controllers/LocalScriptController";
 import { LivekitWebhookController } from "./controllers/LivekitWebhookController";
 import { analyticsEventsQueue } from "./services/AnalyticsEventsQueue";
+import { registerGuestInvitationRoutes } from "./controllers/GuestInvitationController";
 import { registerCustomWokaRoutes } from "./controllers/CustomWokaController";
 
 class App {
@@ -80,6 +81,7 @@ class App {
         new IoSocketController(this.websocketApp);
 
         // Http controllers
+        registerGuestInvitationRoutes(this.app);
         new AuthenticateController(this.app);
         new MapController(this.app);
         if (PROMETHEUS_PORT) {

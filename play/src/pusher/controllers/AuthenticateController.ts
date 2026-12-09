@@ -10,6 +10,7 @@ import Debug from "debug";
 import type { AuthTokenData } from "../services/JWTTokenManager";
 import { jwtTokenManager } from "../services/JWTTokenManager";
 import { openIDClient } from "../services/OpenIDClient";
+import { guestInvitationService } from "../services/GuestInvitationService";
 import { ADMIN_URL, DISABLE_ANONYMOUS, FRONT_URL, MATRIX_PUBLIC_URI, PUSHER_URL } from "../enums/EnvironmentVariable";
 import { adminService } from "../services/AdminService";
 import { desktopAuthService } from "../services/DesktopAuthService";
@@ -269,6 +270,11 @@ export class AuthenticateController extends BaseHttpController {
             }
             try {
                 const authTokenData: AuthTokenData = await jwtTokenManager.verifyJWTToken(token, false);
+                if (authTokenData.guestInvitationId) {
+                    await guestInvitationService.assertActive(authTokenData.guestInvitationId, playUri).catch(() => {
+                        throw new errors.JWTInvalid("Invitation invalid for this room");
+                    });
+                }
 
                 // Check the OpenID access token (renewing it if expired) before calling the admin, which uses it to
                 // identify the member
@@ -300,6 +306,13 @@ export class AuthenticateController extends BaseHttpController {
                     chatID,
                 );
 
+                if (authTokenData.guestInvitationId && resUserData.status === "ok") {
+                    resUserData.canEdit = false;
+                    resUserData.canRecord = false;
+                    resUserData.tags = [];
+                    resUserData.activatedInviteUser = false;
+                }
+
                 if (resUserData.status === "error") {
                     res.json(resUserData);
                     return;
@@ -315,7 +328,7 @@ export class AuthenticateController extends BaseHttpController {
                         // TODO: replace ... with each property
                         ...resUserData,
                         matrixUserId: authTokenData?.matrixUserId,
-                        matrixServerUrl: MATRIX_PUBLIC_URI,
+                        matrixServerUrl: authTokenData.guestInvitationId ? undefined : MATRIX_PUBLIC_URI,
                     } satisfies MeResponse);
                     return;
                 }

@@ -2,6 +2,12 @@ import type { DeepPartial } from "../DeepPartial";
 import type { Translation } from "../i18n-types";
 
 const menu: DeepPartial<Translation["menu"]> = {
+    guestInvites: {
+        title: "邀請外部訪客",
+        create: "建立邀請",
+        revoke: "撤銷",
+        error: "邀請無法使用",
+    },
     title: "選單",
     icon: {
         open: {

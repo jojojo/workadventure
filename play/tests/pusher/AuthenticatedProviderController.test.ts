@@ -67,6 +67,7 @@ export interface MockAuthTokenData {
 }
 
 export class JWTTokenManagerMock {
+    createGuestToken = vi.fn();
     public async verifyAdminSocketToken(_token: string): Promise<{ authorizedRoomIds: string[] }> {
         return new Promise((resolve) => {
             resolve({ authorizedRoomIds: [] });

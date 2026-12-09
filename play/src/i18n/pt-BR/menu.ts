@@ -1,6 +1,12 @@
 import type { BaseTranslation } from "../i18n-types";
 
 const menu: BaseTranslation = {
+    guestInvites: {
+        title: "Convidar visitante externo",
+        create: "Criar convite",
+        revoke: "Revogar",
+        error: "Convite indisponível",
+    },
     title: "Menu",
     icon: {
         open: {

@@ -305,6 +305,10 @@ def configure_oidc_editor_group(compose, before, group):
         "MAP_EDITOR_ALLOW_ALL_USERS": "false",
         "MAP_EDITOR_ALLOWED_USERS": "",
     }
+    return configure_play_environment(compose, before, settings)
+
+
+def configure_play_environment(compose, before, settings):
     blocks = list(re.finditer(r"^  play:[ \t]*\n(?:(?!^  [a-zA-Z0-9_-]+:|^\S).)*", compose, re.M | re.S))
     require(len(blocks) == 1, "Service Play ambigu pour la configuration OIDC.")
     block = blocks[0]
@@ -410,7 +414,8 @@ def checks(directory):
                   "tests/pusher/CustomWokas.test.ts", "tests/pusher/ExternalPresenceService.test.ts",
                   "tests/pusher/ExternalModuleToken.test.ts", "tests/pusher/OpenIDTags.test.ts",
                   "tests/pusher/OpenIDTagsIntegration.test.ts", "tests/pusher/OpenIDClientRefresh.test.ts",
-                  "tests/pusher/AuthenticateControllerMe.test.ts"]),
+                  "tests/pusher/AuthenticateControllerMe.test.ts", "tests/pusher/GuestInvitations.test.ts",
+                  "tests/front/Connection/GuestAuthStorage.test.ts"]),
         ("back", ["npm", "test", "--", "--run", "tests/Space.test.ts"])]
     for index, (package, command) in enumerate(commands):
         say(f"Validation {package} : {' '.join(command)}")
@@ -520,6 +525,13 @@ def deploy(api, args, state):
                                                                args.external_presence_token_file.expanduser())
     if getattr(args, "map_editor_oidc_group", None):
         candidate, expected_settings = configure_oidc_editor_group(candidate, expected_settings, args.map_editor_oidc_group)
+    if getattr(args, "enable_guest_invites", False):
+        env = environment_values(before["play"]["Config"]["Env"])
+        require("redis" in before, "Le service Redis existant est requis pour les invitations.")
+        settings = {"GUEST_INVITES_ENABLED": "true", "GUEST_INVITES_ORIGIN": APP}
+        if not env.get("REDIS_HOST"):
+            settings.update({"REDIS_HOST": "redis", "REDIS_PORT": "6379"})
+        candidate, expected_settings = configure_play_environment(candidate, expected_settings, settings)
     save(directory / "stack-before.json", stack)
     save(directory / "inspect-before.json", before)
     save(directory / "compose-before.yml", compose)
@@ -572,6 +584,7 @@ def main():
                                help="Installer le volume persistant pour les Woka personnalisés (une fois)")
     deploy_parser.add_argument("--external-presence-token-file", type=Path,
                                help="Configurer le secret privé 600 du module présence (une fois)")
+    deploy_parser.add_argument("--enable-guest-invites", action="store_true", help="Activer les invitations temporaires pour les éditeurs OIDC")
     deploy_parser.add_argument("--map-editor-oidc-group", help="Réserver l'édition au groupe OIDC indiqué via le claim groups")
     commands.add_parser("rollback", help="Restaurer une sauvegarde créée par ce script").add_argument("backup", type=Path)
     args = parser.parse_args()

@@ -1,8 +1,13 @@
 import { jwtVerify, SignJWT, errors } from "jose";
 import z from "zod";
 import { ADMIN_SOCKETS_TOKEN, SECRET_KEY } from "../enums/EnvironmentVariable";
+import { guestInvitationService } from "./GuestInvitationService";
 
 export const AuthTokenData = z.object({
+    guestInvitationId: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .optional(),
     identifier: z.string(), //will be a email if logged in or an uuid if anonymous
     accessToken: z.string().optional(),
     encryptedRefreshToken: z.string().optional(),
@@ -75,11 +80,25 @@ export class JWTTokenManager {
             .sign(secret);
     }
 
+    public async createGuestToken(
+        identifier: string,
+        username: string,
+        invitationId: string,
+        expiresAt: number,
+    ): Promise<string> {
+        return new SignJWT({ identifier, username, guestInvitationId: invitationId, tags: [] })
+            .setExpirationTime(Math.floor(expiresAt / 1000))
+            .setProtectedHeader({ alg: "HS256" })
+            .sign(secret);
+    }
+
     public async verifyJWTToken(token: string, ignoreExpiration = false): Promise<AuthTokenData> {
         try {
-            return AuthTokenData.parse((await jwtVerify(token, secret)).payload);
+            const data = AuthTokenData.parse((await jwtVerify(token, secret)).payload);
+            if (data.guestInvitationId) await guestInvitationService.assertActive(data.guestInvitationId);
+            return data;
         } catch (error) {
-            if (ignoreExpiration && error instanceof errors.JWTExpired) {
+            if (ignoreExpiration && error instanceof errors.JWTExpired && !error.payload.guestInvitationId) {
                 return AuthTokenData.parse(error.payload);
             }
             throw new errors.JWTInvalid("Token is invalid");

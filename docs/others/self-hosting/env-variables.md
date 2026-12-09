@@ -54,6 +54,8 @@ Environment variables for the Play service (frontend and pusher).
 | `OPENID_TAGS_CLAIM` | No | JWT claim containing user tags/roles |
 | `OPENID_TAGS_MAPPING` | No | JSON object mapping provider groups to WorkAdventure tag arrays, e.g. {"r-cto":["editor"]}. Unmapped groups are dropped. Without this setting, tags pass through. |
 | `EXTERNAL_PRESENCE_API_TOKEN` | No | Dedicated credential for external-presence events at /external-module/event; never exposed to browsers |
+| `GUEST_INVITES_ORIGIN` | No | Public HTTPS origin for guest links and room scope, e.g. https://play.example.org |
+| `GUEST_INVITES_ENABLED` | No | Enable room-scoped, expiring guest invitations created by OIDC editors. Requires Redis. |
 | `DISABLE_ANONYMOUS` | No | If true, anonymous users cannot access the platform. Defaults to false |
 | `PROMETHEUS_AUTHORIZATION_TOKEN` | No | The token to access the Prometheus metrics. |
 | `PROMETHEUS_PORT` | No | The port to access the Prometheus metrics. If not set, the default port is used AND an authorization token is required. |

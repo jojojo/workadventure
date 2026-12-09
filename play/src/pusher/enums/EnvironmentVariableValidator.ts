@@ -289,6 +289,14 @@ export const EnvironmentVariables = z.object({
         .describe(
             "Dedicated credential for external-presence events at /external-module/event; never exposed to browsers",
         ),
+    GUEST_INVITES_ORIGIN: z
+        .string()
+        .url()
+        .optional()
+        .describe("Public HTTPS origin for guest links and room scope, e.g. https://play.example.org"),
+    GUEST_INVITES_ENABLED: BoolAsString.optional()
+        .transform((value) => toBool(value, false))
+        .describe("Enable room-scoped, expiring guest invitations created by OIDC editors. Requires Redis."),
     DISABLE_ANONYMOUS: BoolAsString.optional()
         .transform((val) => toBool(val, false))
         .describe("If true, anonymous users cannot access the platform. Defaults to false"),

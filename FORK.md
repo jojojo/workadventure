@@ -409,6 +409,27 @@ médias WorkAdventure pendant la participation déclarée.
 - **Retrait possible :** correspondance officielle configurable avec exclusion des groupes non associés,
   validation et actualisation des tags au contrôle de session dans l'édition auto-hébergée.
 
+### Invitations externes temporaires — déploiement en cours
+
+- `GUEST_INVITES_ENABLED` active un accès invité distinct du SSO obligatoire ; désactivé par défaut.
+  `GUEST_INVITES_ORIGIN` fournit l’origine publique lorsque `FRONT_URL` est relatif. Play est raccordé au Redis existant.
+  Les membres OIDC actuellement porteurs du tag `editor` (groupe `r-cto`) créent et révoquent leurs propres liens
+  dans le menu Inviter. Choix de durée : 1 h, 8 h, 24 h ou 7 jours ; une invitation peut accueillir plusieurs personnes.
+- Liens avec secret aléatoire 256 bits dans le fragment URL ; seul le hash est stocké dans Redis, avec TTL.
+  Portée exacte : une carte WAM `~/` de l'origine Play. Les formats `_/` ne sont pas pris en charge pour créer des invitations.
+- Page `/guest` : prénom puis entrée sans Cloudron. JWT invité distinct, sans jeton OAuth/Matrix ni tags,
+  expiration bornée par celle du lien. Contrôle du lien dans `/me`, `/map`, la vérification JWT et l'ouverture WebSocket.
+  Édition, enregistrement et gestion d'invitations explicitement refusés aux invités, même si les autorisations
+  générales changent. Le chat Matrix authentifié n'est pas fourni aux invités.
+- Révocation locale immédiate des connexions suivies ; expiration et révocation depuis un autre processus
+  contrôlées toutes les 15 secondes. Redis indisponible : accès refusé, aucun repli sur un accès anonyme global.
+- JWT invité en `sessionStorage` ; jeton Cloudron existant préservé en `localStorage`. Liens affichés lors de
+  leur création seulement ; la liste permet la révocation sans restituer le secret.
+- Tests : cycle de vie, TTL, révocation, propriétaire, origine/carte, JWT sans privilèges, parcours HTTP complet,
+  anonymat global toujours interdit, accès inter-carte refusé, absence d'édition et isolation du stockage navigateur.
+- **Retrait possible :** invitations officielles disponibles dans l'édition auto-hébergée avec les mêmes garanties,
+  compatibles avec le SSO Cloudron et les restrictions de groupes.
+
 ### Formats d'URL des cartes en auto-hébergement — actif
 
 - `play/src/pusher/services/LocalAdmin.ts` accepte les chemins `~/…` et `_/…` pour déterminer les droits

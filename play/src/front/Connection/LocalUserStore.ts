@@ -85,6 +85,7 @@ export type NoiseSuppressionEngine = "deepfilternet" | "dtln";
 const JwtAuthToken = z
     .object({
         accessToken: z.string().optional().nullable(),
+        guestInvitationId: z.string().optional(),
     })
     .partial();
 
@@ -379,15 +380,22 @@ class LocalUserStore {
 
     setAuthToken(value: string | null) {
         if (value !== null) {
-            localStorage.setItem(authToken, value);
             this.jwt = JwtAuthToken.parse(LocalUserStore.parseJwt(value));
+            if (this.jwt.guestInvitationId) {
+                sessionStorage.setItem("guestAuthToken", value);
+            } else {
+                sessionStorage.removeItem("guestAuthToken");
+                localStorage.setItem(authToken, value);
+            }
         } else {
-            localStorage.removeItem(authToken);
+            if (sessionStorage.getItem("guestAuthToken")) sessionStorage.removeItem("guestAuthToken");
+            else localStorage.removeItem(authToken);
+            this.jwt = undefined;
         }
     }
 
     getAuthToken(): string | null {
-        return localStorage.getItem(authToken);
+        return sessionStorage.getItem("guestAuthToken") ?? localStorage.getItem(authToken);
     }
 
     isLogged(): boolean {

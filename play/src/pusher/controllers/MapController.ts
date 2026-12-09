@@ -4,6 +4,8 @@ import type { Request, Response } from "express";
 import { errors } from "jose";
 import Debug from "debug";
 import { DISABLE_ANONYMOUS } from "../enums/EnvironmentVariable";
+import { guestInvitationService } from "../services/GuestInvitationService";
+import { jwtTokenManager } from "../services/JWTTokenManager";
 import { adminService } from "../services/AdminService";
 import { validateQuery } from "../services/QueryValidator";
 import { BaseHttpController } from "./BaseHttpController";
@@ -67,6 +69,15 @@ export class MapController extends BaseHttpController {
             }
 
             try {
+                let guest = false;
+                if (query.authToken) {
+                    const token = await jwtTokenManager.verifyJWTToken(query.authToken, true);
+                    guest = token.guestInvitationId !== undefined;
+                    if (token.guestInvitationId)
+                        await guestInvitationService.assertActive(token.guestInvitationId, query.playUri).catch(() => {
+                            throw new errors.JWTInvalid("Invitation invalid for this room");
+                        });
+                }
                 let mapDetails = await adminService.fetchMapDetails(
                     query.playUri,
                     query.authToken,
@@ -77,6 +88,7 @@ export class MapController extends BaseHttpController {
                 if (DISABLE_ANONYMOUS && mapDetailsParsed.success) {
                     mapDetails = mapDetailsParsed.data;
                     mapDetails.authenticationMandatory = true;
+                    if (guest) mapDetails.editable = false;
                 }
 
                 res.json(mapDetails);

@@ -175,3 +175,20 @@ Cette option ajoute le scope `groups`, utilise le claim `groups`, configure
 configuration effective avant changement et conserve le retour arrière habituel. Les déploiements suivants
 préservent ces réglages sans nécessiter l'option. Après migration, se reconnecter via Cloudron ; recharger
 la page pour réévaluer une appartenance modifiée. Une connexion ouverte n'est pas expulsée automatiquement.
+
+## Invitations temporaires d'externes
+
+```sh
+npm run prod:deploy -- --release v1.35.3 --enable-guest-invites
+```
+
+Cette option active `GUEST_INVITES_ENABLED=true` et configure `GUEST_INVITES_ORIGIN` sur Play ; elle raccorde Play au Redis existant si `REDIS_HOST` est absent. Les déploiements
+suivants préservent cette option. Le SSO reste obligatoire pour les accès ordinaires.
+
+Dans le menu **Inviter**, un éditeur OIDC peut créer un lien pour la carte WAM courante, choisir sa durée
+(1 h, 8 h, 24 h, 7 jours), copier le lien et révoquer ses invitations. Le lien est partageable pendant sa durée
+de validité ; il n'identifie pas une personne précise. Les externes indiquent leur prénom puis rejoignent
+la carte sans compte Cloudron. Ils n'ont ni droit d'édition, ni enregistrement, ni compte de chat Matrix.
+Leur authentification reste dans l'onglet. Une révocation ferme les connexions invitées ; le délai maximal
+normal de détection d'expiration ou de révocation depuis un autre processus est de 15 secondes.
+Les invitations concernent les cartes WAM `~/` de cette instance, pas les cartes externes `_/`.

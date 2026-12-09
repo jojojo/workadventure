@@ -14,6 +14,7 @@
     import InputSwitch from "../Input/InputSwitch.svelte";
     import Select from "../Input/Select.svelte";
     import Button from "../UI/Button.svelte";
+    import ExternalGuestInvites from "./ExternalGuestInvites.svelte";
     import { IconCheck, IconShare } from "@wa-icons";
 
     const TIMEOUT_COPY_LINK_BUTTON = 5000;
@@ -227,4 +228,5 @@
             />
         </label>
     </div>
+    <ExternalGuestInvites />
 </section>

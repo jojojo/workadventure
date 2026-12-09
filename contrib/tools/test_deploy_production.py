@@ -55,6 +55,20 @@ class DeploymentSafetyTests(unittest.TestCase):
             with self.assertRaises(deploy.DeploymentError):
                 deploy.configure_oidc_editor_group("", before, group)
 
+    def test_guest_invitation_flag_preserves_existing_oidc_permissions(self):
+        before = {"play": container(), "back": container("back")}
+        before["play"]["Config"]["Env"] += ['OPENID_TAGS_MAPPING={"r-cto":["editor"]}', 'MAP_EDITOR_ALLOW_ALL_USERS=false']
+        original = ("services:\n  play:\n    image: play:old\n    environment:\n" +
+                    "".join("      - " + line + "\n" for line in before["play"]["Config"]["Env"]) +
+                    "  back:\n    image: back:old\n")
+        changed, expected = deploy.configure_play_environment(original, before, {"GUEST_INVITES_ENABLED": "true"})
+        env = deploy.environment_values(expected["play"]["Config"]["Env"])
+        self.assertEqual(env["GUEST_INVITES_ENABLED"], "true")
+        self.assertEqual(env["OPENID_TAGS_MAPPING"], '{"r-cto":["editor"]}')
+        self.assertEqual(env["MAP_EDITOR_ALLOW_ALL_USERS"], "false")
+        self.assertEqual(expected["back"], before["back"])
+        self.assertEqual(deploy.configure_play_environment(changed, expected, {"GUEST_INVITES_ENABLED": "true"}), (changed, expected))
+
     def test_release_service_lists_preserve_rollback_compatibility(self):
         self.assertIn("uploader", deploy.services_for_release("v1.34.5"))
         self.assertNotIn("uploader", deploy.services_for_release("v1.35.0"))

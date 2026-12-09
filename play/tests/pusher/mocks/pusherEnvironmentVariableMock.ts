@@ -186,3 +186,7 @@ export const FRONT_ENVIRONMENT_VARIABLES: FrontConfigurationInterface = {
     PROVIDE_DEFAULT_WOKA_TEXTURE,
     ENABLE_TUTORIAL,
 };
+
+export const GUEST_INVITES_ENABLED = false;
+
+export const GUEST_INVITES_ORIGIN = undefined;

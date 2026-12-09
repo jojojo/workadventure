@@ -28,6 +28,7 @@ export type SpaceName = string;
 export type ConnectingSocketData = {
     rejected: false;
     token: string;
+    guestInvitationId?: string;
     roomId: string;
     userId?: number; // User Id served by the back
     userUuid: string; // Admin UUID

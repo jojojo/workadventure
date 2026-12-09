@@ -18,7 +18,26 @@ redondante, après vérification et migration éventuelle.
 
 Mettre cette référence et les états à jour après chaque fusion, remplacement ou commit concerné.
 
-## Dernier déploiement confirmé — 9 décembre 2026, droits OIDC
+## Dernier déploiement confirmé — 9 décembre 2026, invitations externes
+
+- Release **v1.35.3**, code **`f26fd4a46`**, images Play/Back du fork
+  `registry.eoloa.eu/workadventure-{play,back}:v1.35.3-f26fd4a46`, construites depuis une archive Git
+  pour `linux/amd64`, publiées et vérifiées par tag et digest. Map Storage officiel inchangé.
+- Invitations activées, origine publique explicite ; Play raccordé au Redis existant (`redis:6379`).
+  Aucun nouveau service. Droits OIDC `r-cto` → `editor`, SSO ordinaire obligatoire et volumes conservés.
+- Six services sains, zéro redémarrage ; images, paramètres et endpoints vérifiés à trois reprises.
+- **248 tests Play et 33 tests Back réussis, 2 ignorés ; 29 tests Python de déploiement réussis**.
+  TypeScript Play/Back, Svelte sans erreur ni avertissement, i18n et hooks Git complets réussis.
+- Contrôle Chrome avec contexte vierge et médias simulés : lien ouvert, fragment retiré, prénom,
+  accès `/me` sans Cloudron, tags vides, édition refusée, carte affichée et WebSocket connecté.
+  Accès à une autre carte refusé (401). Révocation via Redis depuis un autre processus : connexion
+  fermée et nouvelle utilisation du lien refusée (403). Invitation de contrôle révoquée ; aucun compte
+  Cloudron ou Matrix créé. Preuves privées :
+  `/Users/johancappi/.local/state/workadventure/deployments/guest-invite-smoke`.
+- L'avertissement administrateur Matrix `M_INVALID_PARAM`, antérieur, persiste.
+- Retour arrière : `/Users/johancappi/.local/state/workadventure/deployments/v1.35.3-f26fd4a46-apd7i8hx`.
+
+## Déploiement précédent — 9 décembre 2026, droits OIDC
 
 - Release **v1.35.3**, code **`3cd95387c`**, images Play/Back du fork
   `registry.eoloa.eu/workadventure-{play,back}:v1.35.3-3cd95387c`, construites depuis une archive Git
@@ -409,7 +428,7 @@ médias WorkAdventure pendant la participation déclarée.
 - **Retrait possible :** correspondance officielle configurable avec exclusion des groupes non associés,
   validation et actualisation des tags au contrôle de session dans l'édition auto-hébergée.
 
-### Invitations externes temporaires — déploiement en cours
+### Invitations externes temporaires — actif
 
 - `GUEST_INVITES_ENABLED` active un accès invité distinct du SSO obligatoire ; désactivé par défaut.
   `GUEST_INVITES_ORIGIN` fournit l’origine publique lorsque `FRONT_URL` est relatif. Play est raccordé au Redis existant.
@@ -427,6 +446,7 @@ médias WorkAdventure pendant la participation déclarée.
   leur création seulement ; la liste permet la révocation sans restituer le secret.
 - Tests : cycle de vie, TTL, révocation, propriétaire, origine/carte, JWT sans privilèges, parcours HTTP complet,
   anonymat global toujours interdit, accès inter-carte refusé, absence d'édition et isolation du stockage navigateur.
+- Déployé le 9 décembre 2026 depuis `f26fd4a46`. Parcours invité et révocation validés dans Chrome en production.
 - **Retrait possible :** invitations officielles disponibles dans l'édition auto-hébergée avec les mêmes garanties,
   compatibles avec le SSO Cloudron et les restrictions de groupes.
 

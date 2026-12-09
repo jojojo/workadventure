@@ -18,7 +18,27 @@ redondante, après vérification et migration éventuelle.
 
 Mettre cette référence et les états à jour après chaque fusion, remplacement ou commit concerné.
 
-## Dernier déploiement confirmé — 9 décembre 2026
+## Dernier déploiement confirmé — 9 décembre 2026, droits OIDC
+
+- Release **v1.35.3**, code **`3cd95387c`**, images Play/Back du fork
+  `registry.eoloa.eu/workadventure-{play,back}:v1.35.3-3cd95387c`, construites depuis une archive Git
+  pour `linux/amd64`, publiées et vérifiées par tag et digest. Map Storage officiel inchangé.
+- Correspondance effective `groups` → `{"r-cto":["editor"]}`, scope `groups` demandé.
+  Édition globale désactivée et liste nominative vide. Aucun autre groupe transmis comme tag.
+- Six services sains, zéro redémarrage, configuration et volumes vérifiés ; trois contrôles successifs
+  des endpoints réussis. Fichiers `hall.wam` et `hall.tmj` accessibles en HTTP 200.
+- Simulation dans le code déployé via `AdminService` : groupe `r-cto` autorisé à éditer dans les deux
+  formats de salle ; groupes `admin`/`editor`/`staff` non associés et absence de groupe refusés.
+  Aucune identité ni session utilisateur créée pour ce contrôle.
+- Validation du déploiement : **240 tests Play et 33 tests Back réussis, 2 ignorés**, **28 tests de
+  déploiement Python réussis**, TypeScript Play/Back, Svelte, i18n et hooks Git complets.
+- La transmission réelle des groupes Cloudron reste à confirmer par déconnexion/reconnexion d'un utilisateur.
+  Une connexion ouverte n'est pas expulsée lors d'un changement d'appartenance ; recharger réévalue les tags.
+- Avertissement administrateur Matrix `M_INVALID_PARAM` antérieur inchangé.
+- Retour arrière : `/Users/johancappi/.local/state/workadventure/deployments/v1.35.3-3cd95387c-5_nd0m6e`.
+  La sauvegarde contient les autorisations précédentes (édition globale) et les anciennes images.
+
+## Déploiement précédent — 9 décembre 2026, release v1.35.3
 
 - Release **v1.35.3**, code applicatif **`e0b3e8e64`**, fusionné, validé et poussé sur `origin/master`.
 - Play/Back : `registry.eoloa.eu/workadventure-{play,back}:v1.35.3-e0b3e8e64`, construits depuis
@@ -377,7 +397,7 @@ médias WorkAdventure pendant la participation déclarée.
 - `OPENID_TAGS_MAPPING` définit un objet JSON de correspondance groupe → liste de tags.
   Lorsqu'il est configuré, seuls les tags explicitement associés sont transmis ; les groupes non associés,
   y compris des noms `admin` ou `editor`, ne donnent aucun droit. Sans configuration, les tags directs sont conservés.
-- Production souhaitée : claim `groups`, scope `groups` ajouté, correspondance `{"r-cto":["editor"]}`.
+- Production confirmée le 9 décembre 2026 (`3cd95387c`) : claim `groups`, scope `groups` ajouté, correspondance `{"r-cto":["editor"]}`.
   `MAP_EDITOR_ALLOW_ALL_USERS=false` et `MAP_EDITOR_ALLOWED_USERS` vide retirent les autorisations globales
   et nominatives. Les membres du groupe exact `r-cto` peuvent éditer ; les autres restent visiteurs.
 - Les claims invalides ne donnent aucun tag ; une configuration JSON invalide empêche le démarrage.
@@ -385,7 +405,7 @@ médias WorkAdventure pendant la participation déclarée.
   Une connexion déjà ouverte n'est pas expulsée : recharger la page pour réévaluer les droits.
 - Validation ciblée : correspondances, groupes non autorisés, claims invalides, retrait d'un groupe,
   login et renouvellement, autorisation LocalAdmin pour les URLs `~/` et `_/`, migration Compose et retour arrière.
-- Déploiement en cours ; l'appartenance réelle doit être vérifiée par une nouvelle connexion Cloudron.
+- Déploiement et simulation dans le code serveur réussis ; l'appartenance réelle doit être vérifiée par une nouvelle connexion Cloudron.
 - **Retrait possible :** correspondance officielle configurable avec exclusion des groupes non associés,
   validation et actualisation des tags au contrôle de session dans l'édition auto-hébergée.
 

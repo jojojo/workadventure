@@ -9,7 +9,7 @@ redondante, après vérification et migration éventuelle.
 
 ## Référence et états
 
-- Dernière release officielle fusionnée : **`v1.35.3`**, synchronisation du 9 décembre 2026 (validation et déploiement en cours).
+- Dernière release officielle fusionnée : **`v1.35.3`**, synchronisation et déploiement confirmés le 9 décembre 2026.
 - Dernière fonctionnalité spécifique commitée à la création de cet inventaire : Google Meet, `80bf3c9e6`.
 - Inventaire établi le **29 octobre 2026** à partir de `git diff v1.34.4 HEAD` et des changements locaux.
 - La reprise de session Matrix et les salles Google Meet sont déployées depuis le 2 novembre 2026 ; leur validation avec un compte réel reste à confirmer.
@@ -18,7 +18,28 @@ redondante, après vérification et migration éventuelle.
 
 Mettre cette référence et les états à jour après chaque fusion, remplacement ou commit concerné.
 
-## Dernier déploiement confirmé — 24 novembre 2026
+## Dernier déploiement confirmé — 9 décembre 2026
+
+- Release **v1.35.3**, code applicatif **`e0b3e8e64`**, fusionné, validé et poussé sur `origin/master`.
+- Play/Back : `registry.eoloa.eu/workadventure-{play,back}:v1.35.3-e0b3e8e64`, construits depuis
+  une archive Git pour `linux/amd64`, publiés et vérifiés par tag et digest.
+- Map Storage officiel : `thecodingmachine/workadventure-map-storage:v1.35.3`.
+- Six services sains, zéro redémarrage ; images, paramètres, ports et volumes vérifiés.
+  Trois contrôles successifs de `/`, `/ping` et `/map-storage/ping` réussis.
+- Carte `mon-bureau/hall.wam` et `hall.tmj` accessibles en HTTP 200. Catalogue personnalisé inchangé
+  par SHA-256 : **32 fichiers**, dont **31 PNG publics** vérifiés après redéploiement.
+- Validation : **368 tests applicatifs réussis, 2 ignorés**, **46 tests Python réussis**, TypeScript Play/Back,
+  Svelte sans erreur ni avertissement, i18n et hooks Git complets. Contrôle navigateur des avatars
+  32/64/128 px, découpage, collision, chargement, aperçus et rendu après zoom réussi.
+- Docker Desktop a pu démarrer avec un environnement minimal ; aucune réinitialisation de ses données.
+- L'avertissement administrateur Matrix `M_INVALID_PARAM`, déjà connu, persiste. Les parcours réels
+  Matrix, 3CX et Meet restent à confirmer avec les comptes utilisateurs.
+- Retour arrière : configuration effective et anciennes références sauvegardées dans
+  `/Users/johancappi/.local/state/workadventure/deployments/v1.35.3-e0b3e8e64-9pxpmh5y`.
+  Sauvegarde supplémentaire du catalogue :
+  `/Users/johancappi/.local/state/workadventure/deployments/pre-v1.35.3-20261209-110217`.
+
+## Déploiement précédent — 24 novembre 2026
 
 - Release **v1.35.0**, code applicatif **`daeec7df7`**, fusionné, validé et poussé sur `origin/master`.
 - Play/Back : `registry.eoloa.eu/workadventure-{play,back}:v1.35.0-daeec7df7`, construits depuis
@@ -100,7 +121,7 @@ l'authentification administrateur Matrix par jeton, ne font pas partie de cette 
 Sauvegarde préliminaire de la stack effective, des références d'images et du catalogue personnalisé :
 `/Users/johancappi/.local/state/workadventure/deployments/pre-v1.35.3-20261209-110217`.
 La production relevée utilise six services et les images v1.35.0-déployées le 24 novembre.
-Validation préliminaire : 83 tests Back, 41 tests frontend ciblés et 46 tests des outils Python passent. Le contrôle navigateur des avatars 32/64/128 px passe. Le patch Phaser officiel est appliqué par `npm ci`. Le setup Vitest fournit un stockage mémoire lorsque Node expose un `localStorage` indisponible, pour les nouveaux tests officiels. Les contrôles complets et le déploiement restent en cours ; les vérifications avec des comptes réels restent distinctes des tests automatisés.
+Validation préliminaire : 83 tests Back, 41 tests frontend ciblés et 46 tests des outils Python passent. Le contrôle navigateur des avatars 32/64/128 px passe. Le patch Phaser officiel est appliqué par `npm ci`. Le setup Vitest fournit un stockage mémoire lorsque Node expose un `localStorage` indisponible, pour les nouveaux tests officiels. Les contrôles complets et le déploiement sont réussis (voir le dernier déploiement confirmé) ; les vérifications avec des comptes réels restent distinctes des tests automatisés.
 
 ## Examen de la v1.35.0 — 24 novembre 2026
 

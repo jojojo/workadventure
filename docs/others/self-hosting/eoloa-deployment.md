@@ -53,7 +53,7 @@ est présent dans `origin/master`. Il n'effectue aucune fusion ni aucun commit �
 ```sh
 npm run prod:deploy
 # Ou préciser la release officielle déjà fusionnée :
-npm run prod:deploy -- --release v1.35.0
+npm run prod:deploy -- --release v1.35.3
 ```
 
 Sans option, la release est déduite du dernier tag stable accessible depuis HEAD. Le script :

@@ -522,3 +522,22 @@ d'une ressemblance avec une fonctionnalité officielle.
 
 Format à utiliser : date ; adaptation ; release/PR/commit officiel de remplacement ; commit local de retrait ;
 migration éventuelle ; validation effectuée.
+
+### Authentification Matrix déléguée à MAS — correctif du 10 décembre 2026
+
+**Besoin :** après la migration Cloudron Synapse 2.0.0, les routes `login` sur `matrix.eoloa.eu`
+renvoient `M_UNRECOGNIZED`, tandis que MAS les expose sur `account.eoloa.eu`.
+
+- Ajout optionnel `MATRIX_AUTHENTICATION_URI` : SSO navigateur/desktop, échange du jeton,
+  renouvellement et déconnexion passent par l'API de compatibilité MAS. Le login administrateur
+  utilise la même adresse ; les autres API Synapse gardent leur URL initiale.
+- Routage limité aux chemins d'authentification du homeserver configuré ; pas de transfert
+  des messages, médias ou jetons d'autres homeservers. Le choix du fournisseur est laissé à MAS.
+- Sessions, appareils, clés, rotation des jetons et synchronisation manuelle/automatique du profil
+  sont conservés. Le parcours Synapse classique reste disponible sans cette variable.
+- Validation : tests avec le vrai SDK et deux serveurs HTTP distincts (login, rotation, identité,
+  salles et logout), conservation des requêtes/signaux, callbacks navigateur/desktop,
+  configuration de déploiement et tests Matrix existants. Connexion réelle avec un compte requise
+  après déploiement. MAS est utilisé en mode de compatibilité, pas en OAuth Matrix natif.
+- **Retrait possible :** routage corrigé dans Cloudron ou support officiel MAS couvrant ces parcours.
+  Supprimer alors l'option de production après validation, sans effacer les stores de chiffrement.

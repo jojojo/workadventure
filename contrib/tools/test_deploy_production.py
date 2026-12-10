@@ -69,6 +69,26 @@ class DeploymentSafetyTests(unittest.TestCase):
         self.assertEqual(expected["back"], before["back"])
         self.assertEqual(deploy.configure_play_environment(changed, expected, {"GUEST_INVITES_ENABLED": "true"}), (changed, expected))
 
+    def test_mas_authentication_preserves_homeserver_and_other_settings(self):
+        before = {"play": container(), "back": container("back")}
+        before["play"]["Config"]["Env"] += ["MATRIX_API_URI=https://matrix.example.org", "MATRIX_PUBLIC_URI=https://matrix.example.org"]
+        original = ("services:\n  play:\n    image: play:old\n    environment:\n" +
+                    "".join("      - " + line + "\n" for line in before["play"]["Config"]["Env"]) +
+                    "  back:\n    image: back:old\n")
+        changed, expected = deploy.configure_matrix_authentication(original, before, "https://account.example.org")
+        env = deploy.environment_values(expected["play"]["Config"]["Env"])
+        self.assertEqual(env["MATRIX_AUTHENTICATION_URI"], "https://account.example.org")
+        self.assertEqual(env["MATRIX_API_URI"], "https://matrix.example.org")
+        self.assertEqual(env["MATRIX_PUBLIC_URI"], "https://matrix.example.org")
+        self.assertEqual(env["MATRIX_AUTO_SYNC"], "false")
+        self.assertEqual(env["SECRET"], "private")
+        self.assertEqual(expected["back"], before["back"])
+        self.assertEqual(deploy.configure_matrix_authentication(changed, expected, "https://account.example.org"), (changed, expected))
+        for uri in ("http://account.example.org", "https://user:password@account.example.org", "https://account.example.org?x=1",
+                    "https://account.example.org#fragment", "https://${HOST}", "https://account.example.org\n"):
+            with self.assertRaises(deploy.DeploymentError):
+                deploy.configure_matrix_authentication(original, before, uri)
+
     def test_release_service_lists_preserve_rollback_compatibility(self):
         self.assertIn("uploader", deploy.services_for_release("v1.34.5"))
         self.assertNotIn("uploader", deploy.services_for_release("v1.35.0"))

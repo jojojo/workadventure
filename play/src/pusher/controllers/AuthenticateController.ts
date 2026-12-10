@@ -7,11 +7,19 @@ import { errors } from "jose";
 import Mustache from "mustache";
 import type { Application } from "express";
 import Debug from "debug";
+import { matrixSsoRedirectUrl } from "../../common/MatrixAuthentication";
 import type { AuthTokenData } from "../services/JWTTokenManager";
 import { jwtTokenManager } from "../services/JWTTokenManager";
 import { openIDClient } from "../services/OpenIDClient";
 import { guestInvitationService } from "../services/GuestInvitationService";
-import { ADMIN_URL, DISABLE_ANONYMOUS, FRONT_URL, MATRIX_PUBLIC_URI, PUSHER_URL } from "../enums/EnvironmentVariable";
+import {
+    ADMIN_URL,
+    DISABLE_ANONYMOUS,
+    FRONT_URL,
+    MATRIX_PUBLIC_URI,
+    MATRIX_AUTHENTICATION_URI,
+    PUSHER_URL,
+} from "../enums/EnvironmentVariable";
 import { adminService } from "../services/AdminService";
 import { desktopAuthService } from "../services/DesktopAuthService";
 import { desktopOidcTransactionService } from "../services/DesktopOidcTransactionService";
@@ -496,12 +504,12 @@ export class AuthenticateController extends BaseHttpController {
                     res.cookie("desktopAuthCode", code, { ...OIDC_COOKIE_OPTIONS, secure: req.secure });
 
                     const matrixCallbackUrl = new URL("/matrix-callback", PUSHER_URL).toString();
-                    let redirectPath = "/_matrix/client/v3/login/sso/redirect";
-                    if (userInfo.matrix_identity_provider) {
-                        redirectPath += "/" + userInfo.matrix_identity_provider;
-                    }
-                    const matrixRedirectUrl = new URL(redirectPath, matrixPublicUri);
-                    matrixRedirectUrl.searchParams.append("redirectUrl", matrixCallbackUrl);
+                    const matrixRedirectUrl = matrixSsoRedirectUrl(
+                        matrixPublicUri,
+                        matrixCallbackUrl,
+                        userInfo.matrix_identity_provider,
+                        matrixPublicUri === MATRIX_PUBLIC_URI ? MATRIX_AUTHENTICATION_URI : undefined,
+                    );
 
                     const html = Mustache.render(this.redirectToMatrixFile, {
                         authToken,
@@ -532,12 +540,12 @@ export class AuthenticateController extends BaseHttpController {
                 // TODO: check Matrix server login parameters to be sure we can connect
 
                 const matrixCallbackUrl = new URL("/matrix-callback", PUSHER_URL).toString();
-                let redirectPath = "/_matrix/client/v3/login/sso/redirect";
-                if (userInfo.matrix_identity_provider) {
-                    redirectPath += "/" + userInfo.matrix_identity_provider;
-                }
-                const matrixRedirectUrl = new URL(redirectPath, matrixPublicUri);
-                matrixRedirectUrl.searchParams.append("redirectUrl", matrixCallbackUrl);
+                const matrixRedirectUrl = matrixSsoRedirectUrl(
+                    matrixPublicUri,
+                    matrixCallbackUrl,
+                    userInfo.matrix_identity_provider,
+                    matrixPublicUri === MATRIX_PUBLIC_URI ? MATRIX_AUTHENTICATION_URI : undefined,
+                );
 
                 // Note: the authToken cannot be saved in a cookie because sometimes, it can be pretty large (>4kB)
                 // Therefore, we use localStorage to store it. So we need to render an HTML page with a script that will

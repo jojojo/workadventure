@@ -4,7 +4,14 @@ import pLimit from "p-limit";
 import type { ICreateRoomOpts } from "matrix-js-sdk";
 import { EventType, Visibility } from "matrix-js-sdk";
 import { slugify } from "@workadventure/shared-utils/src/Jitsi/slugify";
-import { MATRIX_ADMIN_PASSWORD, MATRIX_ADMIN_USER, MATRIX_API_URI, MATRIX_DOMAIN } from "../enums/EnvironmentVariable";
+import { matrixAuthenticationUrl } from "../../common/MatrixAuthentication";
+import {
+    MATRIX_ADMIN_PASSWORD,
+    MATRIX_ADMIN_USER,
+    MATRIX_API_URI,
+    MATRIX_AUTHENTICATION_URI,
+    MATRIX_DOMAIN,
+} from "../enums/EnvironmentVariable";
 import type { RedisClient } from "./RedisClient";
 import { getRedisClient } from "./RedisClient";
 
@@ -190,11 +197,18 @@ class MatrixProvider {
     }
 
     private async loginToMatrix(): Promise<string> {
-        const response = await axios.post(`${MATRIX_API_URI}_matrix/client/r0/login`, {
-            type: "m.login.password",
-            user: MATRIX_ADMIN_USER,
-            password: MATRIX_ADMIN_PASSWORD,
-        });
+        const response = await axios.post(
+            matrixAuthenticationUrl(
+                `${MATRIX_API_URI}_matrix/client/r0/login`,
+                MATRIX_API_URI,
+                MATRIX_AUTHENTICATION_URI,
+            ),
+            {
+                type: "m.login.password",
+                user: MATRIX_ADMIN_USER,
+                password: MATRIX_ADMIN_PASSWORD,
+            },
+        );
 
         if (response.status === 200 && response.data.errcode === undefined) {
             return response.data.access_token;

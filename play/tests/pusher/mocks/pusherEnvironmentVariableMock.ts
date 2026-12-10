@@ -94,6 +94,7 @@ export const TLDRAW_ENABLED = false;
 export const GOOGLE_DRIVE_PICKER_CLIENT_ID: string | undefined = undefined;
 export const GOOGLE_DRIVE_PICKER_API_KEY: string | undefined = undefined;
 export const GOOGLE_DRIVE_PICKER_APP_ID: string | undefined = undefined;
+export const MATRIX_AUTHENTICATION_URI: string | undefined = undefined;
 export const MATRIX_PUBLIC_URI: string | undefined = undefined;
 export const MATRIX_API_URI: string | undefined = undefined;
 export const MATRIX_ADMIN_USER = "test-matrix-user";

@@ -519,6 +519,7 @@ describe("MatrixClientWrapper", () => {
                 baseUrl: "https://matrix.example.org",
                 accessToken: "stored-token",
                 localTimeoutMs: 10_000,
+                fetchFn: expect.any(Function),
             });
             expect(whoami).toHaveBeenCalledOnce();
             expect(loginRequest).not.toHaveBeenCalled();

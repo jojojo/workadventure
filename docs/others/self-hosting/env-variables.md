@@ -136,6 +136,7 @@ Environment variables for the Play service (frontend and pusher).
 | `LIVEKIT_PIXEL_DENSITY` | No | Pixel density multiplier for LiveKit adaptive streams. 1 means LiveKit will use a better simulcast layer as soon as the video box is bigger than the stream. Lower values delay upgrades to larger simulcast layers. Defaults to 0.666666 (i.e. allow a 50% upscale of the video before switching to the higher simulcast layer) |
 | `MATRIX_API_URI` | No | Matrix homeserver API URI (internal) |
 | `MATRIX_PUBLIC_URI` | No | Matrix homeserver public URI |
+| `MATRIX_AUTHENTICATION_URI` | No | Optional MAS compatibility API root for Matrix login, refresh and logout; rooms remain on the homeserver |
 | `MATRIX_ADMIN_USER` | No | Matrix administrator username |
 | `MATRIX_ADMIN_PASSWORD` | No | Matrix administrator password |
 | `MATRIX_DOMAIN` | No | Matrix server domain |

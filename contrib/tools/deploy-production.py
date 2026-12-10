@@ -308,6 +308,14 @@ def configure_oidc_editor_group(compose, before, group):
     return configure_play_environment(compose, before, settings)
 
 
+def configure_matrix_authentication(compose, before, uri):
+    parsed = urllib.parse.urlparse(uri)
+    require(parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
+            and not parsed.query and not parsed.fragment and "$" not in uri and not any(c.isspace() for c in uri),
+            "L'adresse MAS doit être une URL HTTPS sans identifiants, paramètres ou interpolation.")
+    return configure_play_environment(compose, before, {"MATRIX_AUTHENTICATION_URI": uri})
+
+
 def configure_play_environment(compose, before, settings):
     blocks = list(re.finditer(r"^  play:[ \t]*\n(?:(?!^  [a-zA-Z0-9_-]+:|^\S).)*", compose, re.M | re.S))
     require(len(blocks) == 1, "Service Play ambigu pour la configuration OIDC.")
@@ -414,7 +422,8 @@ def checks(directory):
                   "tests/pusher/CustomWokas.test.ts", "tests/pusher/ExternalPresenceService.test.ts",
                   "tests/pusher/ExternalModuleToken.test.ts", "tests/pusher/OpenIDTags.test.ts",
                   "tests/pusher/OpenIDTagsIntegration.test.ts", "tests/pusher/OpenIDClientRefresh.test.ts",
-                  "tests/pusher/AuthenticateControllerMe.test.ts", "tests/pusher/GuestInvitations.test.ts",
+                  "tests/pusher/AuthenticateControllerMe.test.ts", "tests/pusher/AuthenticateControllerDesktop.test.ts",
+                  "tests/pusher/MatrixAuthentication.test.ts", "tests/pusher/AuthenticateControllerMas.test.ts", "tests/pusher/GuestInvitations.test.ts",
                   "tests/front/Connection/GuestAuthStorage.test.ts"]),
         ("back", ["npm", "test", "--", "--run", "tests/Space.test.ts"])]
     for index, (package, command) in enumerate(commands):
@@ -525,6 +534,9 @@ def deploy(api, args, state):
                                                                args.external_presence_token_file.expanduser())
     if getattr(args, "map_editor_oidc_group", None):
         candidate, expected_settings = configure_oidc_editor_group(candidate, expected_settings, args.map_editor_oidc_group)
+    if getattr(args, "matrix_authentication_uri", None):
+        candidate, expected_settings = configure_matrix_authentication(candidate, expected_settings,
+                                                                       args.matrix_authentication_uri)
     if getattr(args, "enable_guest_invites", False):
         env = environment_values(before["play"]["Config"]["Env"])
         require("redis" in before, "Le service Redis existant est requis pour les invitations.")
@@ -584,6 +596,7 @@ def main():
                                help="Installer le volume persistant pour les Woka personnalisés (une fois)")
     deploy_parser.add_argument("--external-presence-token-file", type=Path,
                                help="Configurer le secret privé 600 du module présence (une fois)")
+    deploy_parser.add_argument("--matrix-authentication-uri", help="Racine HTTPS MAS pour les routes de connexion Matrix")
     deploy_parser.add_argument("--enable-guest-invites", action="store_true", help="Activer les invitations temporaires pour les éditeurs OIDC")
     deploy_parser.add_argument("--map-editor-oidc-group", help="Réserver l'édition au groupe OIDC indiqué via le claim groups")
     commands.add_parser("rollback", help="Restaurer une sauvegarde créée par ce script").add_argument("backup", type=Path)

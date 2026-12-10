@@ -53,6 +53,7 @@ export interface FrontConfigurationInterface {
     CARDS_ENABLED: boolean;
     TLDRAW_ENABLED: boolean;
     EMBEDLY_KEY: string | undefined;
+    MATRIX_AUTHENTICATION_URI?: string;
     MATRIX_PUBLIC_URI: string | undefined;
     MATRIX_ADMIN_USER: string | undefined;
     MATRIX_DOMAIN: string | undefined;

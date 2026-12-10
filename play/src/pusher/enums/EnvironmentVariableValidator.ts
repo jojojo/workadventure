@@ -568,6 +568,19 @@ export const EnvironmentVariables = z.object({
         ),
     MATRIX_API_URI: z.string().optional().describe("Matrix homeserver API URI (internal)"),
     MATRIX_PUBLIC_URI: z.string().optional().describe("Matrix homeserver public URI"),
+    MATRIX_AUTHENTICATION_URI: z
+        .string()
+        .url()
+        .refine((value) => {
+            const url = new URL(value);
+            return (
+                ["https:", "http:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash
+            );
+        }, "Expected an HTTP(S) authentication service URL without credentials, query or fragment")
+        .optional()
+        .describe(
+            "Optional MAS compatibility API root for Matrix login, refresh and logout; rooms remain on the homeserver",
+        ),
     MATRIX_ADMIN_USER: z.string().optional().describe("Matrix administrator username"),
     MATRIX_ADMIN_PASSWORD: z.string().optional().describe("Matrix administrator password"),
     MATRIX_DOMAIN: z.string().optional().describe("Matrix server domain"),

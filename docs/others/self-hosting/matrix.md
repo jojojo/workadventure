@@ -30,11 +30,31 @@ graph LR
     A --> C
 ```
 
-> [!NOTE]  
-> Matrix is migrating to OpenID native clients. To do this, Synapse supports a new service named
-> [Matrix Authentication Service (MAS)](https://github.com/matrix-org/matrix-authentication-service). This service
-> (and Synapse configured with the "experimental_features.msc3861" option) is not yet supported by WorkAdventure.
-> Instead, you should configure Synapse with the classic "sso" option (see below).
+### Matrix Authentication Service (MAS)
+
+This fork supports MAS through its Matrix compatibility API (`m.login.sso` / `m.login.token`),
+including the desktop SSO callback, refresh-token rotation and logout. It does not use native Matrix OAuth.
+MAS must have the same upstream OpenID provider as WorkAdventure.
+
+If the homeserver already proxies `/_matrix/client/*/login`, `logout` and `refresh` to MAS, no extra setting
+is needed. If MAS is exposed separately, as on Cloudron Synapse package 2.0.0, configure:
+
+```dotenv
+MATRIX_PUBLIC_URI=https://matrix.example.org
+MATRIX_API_URI=https://matrix.example.org
+MATRIX_AUTHENTICATION_URI=https://account.example.org
+```
+
+`MATRIX_AUTHENTICATION_URI` is a public HTTP(S) service root without credentials, query or fragment.
+Only authentication paths for the configured homeserver are sent there; sync, rooms, identity checks,
+media and Synapse administration stay on the homeserver. The browser needs CORS access to MAS.
+The server-side admin password login also uses MAS. Admin credentials must refer to an account
+whose password login and Synapse administration privileges are available after migration.
+
+Synapse-specific identity provider IDs are omitted from the MAS redirect; MAS selects the upstream
+provider. Existing sessions and encryption stores are preserved. If the migration revoked a session,
+reconnect via SSO and verify the replacement device as usual. Without this optional variable,
+classic Synapse SSO and its identity provider selection are unchanged.
 
 
 ## Synapse configuration

@@ -10,6 +10,7 @@ import AccessSecretStorageDialog from "./AccessSecretStorageDialog.svelte";
 import { matrixSecurity } from "./MatrixSecurity";
 import { customMatrixLogger } from "./CustomMatrixLogger";
 import { clearMatrixStores } from "./MatrixStoreCleanup";
+import { matrixAuthenticationFetch } from "./MatrixAuthenticationFetch";
 import { initialSyncAwareFetch } from "./MatrixInitialSyncFetch";
 // Inline worker (bundled as a same-origin blob) that drives matrix-js-sdk's IndexedDB store off the
 // main thread. See matrixIndexedDbWorker.ts for why the entry script and `?worker&inline` are needed.
@@ -82,6 +83,7 @@ export class MatrixClientWrapper implements MatrixClientWrapperInterface {
     private secretStorageKeys: Record<string, Uint8Array<ArrayBuffer>> = {};
     private secretStorageKeyRequestPromise: Promise<[string, Uint8Array<ArrayBuffer>] | null> | undefined;
     private clientClosed = false;
+    private readonly fetchFn = matrixAuthenticationFetch(initialSyncAwareFetch);
 
     constructor(
         private baseUrl: string,
@@ -143,7 +145,7 @@ export class MatrixClientWrapper implements MatrixClientWrapperInterface {
                 //VerificationMethod.Reciprocate,
             ],
             timelineSupport: true,
-            fetchFn: initialSyncAwareFetch,
+            fetchFn: this.fetchFn,
         };
 
         if (this.clientClosed) {
@@ -182,6 +184,7 @@ export class MatrixClientWrapper implements MatrixClientWrapperInterface {
                 baseUrl: this.baseUrl,
                 accessToken,
                 localTimeoutMs: 10_000,
+                fetchFn: this.fetchFn,
                 ...this.tokenRefreshOptions(refreshToken),
             });
             try {
@@ -257,7 +260,11 @@ export class MatrixClientWrapper implements MatrixClientWrapperInterface {
             tokenRefreshFunction: async (currentRefreshToken) => {
                 // Use an unauthenticated client: refreshing via the expired client's authedRequest can
                 // trigger another refresh inside the refresh already in progress.
-                const client = this._createClient({ baseUrl: this.baseUrl, localTimeoutMs: 10_000 });
+                const client = this._createClient({
+                    baseUrl: this.baseUrl,
+                    localTimeoutMs: 10_000,
+                    fetchFn: this.fetchFn,
+                });
                 const response = await client.refreshToken(currentRefreshToken).catch((error: unknown) => {
                     // The SDK treats any MatrixError from this callback as a revoked session, including
                     // rate limits and server failures. Only authentication errors justify logging out.
@@ -296,7 +303,7 @@ export class MatrixClientWrapper implements MatrixClientWrapperInterface {
 
     private async loginWithToken(loginToken: string): Promise<void> {
         // A hung request would hold the chat back, since it waits for the exchange: give up and retry instead.
-        const client = this._createClient({ baseUrl: this.baseUrl, localTimeoutMs: 10_000 });
+        const client = this._createClient({ baseUrl: this.baseUrl, localTimeoutMs: 10_000, fetchFn: this.fetchFn });
 
         let response;
         try {

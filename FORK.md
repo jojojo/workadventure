@@ -541,3 +541,18 @@ renvoient `M_UNRECOGNIZED`, tandis que MAS les expose sur `account.eoloa.eu`.
   après déploiement. MAS est utilisé en mode de compatibilité, pas en OAuth Matrix natif.
 - **Retrait possible :** routage corrigé dans Cloudron ou support officiel MAS couvrant ces parcours.
   Supprimer alors l'option de production après validation, sans effacer les stores de chiffrement.
+
+- Déploiement Eoloa du 10 décembre 2026 : Play/Back du commit `b64c02654`,
+  tags `v1.35.3-b64c02654`, Map Storage officiel `v1.35.3`. Six services, images,
+  paramètres et endpoints validés ; `MATRIX_AUTHENTICATION_URI=https://account.eoloa.eu`
+  exposée au navigateur, `MATRIX_AUTO_SYNC=false` conservée.
+- Validation du déploiement : 257 tests Play et 33 tests Back réussis (2 ignorés), TypeScript,
+  Svelte sans erreur/avertissement, i18n et 30 tests du script de déploiement réussis.
+  CORS et accès à la page SSO MAS vérifiés avec Chrome. Connexion complète avec le compte
+  utilisateur et échange de messages restant à confirmer.
+- Diagnostic de l'ancien avertissement administrateur : `MATRIX_ADMIN_USER` et
+  `MATRIX_ADMIN_PASSWORD` sont tous deux absents de la stack effective. MAS répond désormais
+  `M_BAD_JSON` à cette tentative vide (auparavant `M_INVALID_PARAM` sur Synapse).
+  Aucun identifiant n'a été ajouté ni inventé ; ce point est distinct du SSO utilisateur.
+- Retour arrière privé :
+  `/Users/johancappi/.local/state/workadventure/deployments/v1.35.3-b64c02654-8lnicb5c`.

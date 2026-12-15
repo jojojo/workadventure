@@ -9,7 +9,7 @@ redondante, après vérification et migration éventuelle.
 
 ## Référence et états
 
-- Dernière release officielle fusionnée : **`v1.35.7`** (`5af4c0558`), synchronisation du 15 décembre 2026 ; validation et déploiement en cours.
+- Dernière release officielle fusionnée : **`v1.35.7`** (`5af4c0558`), synchronisation et déploiement confirmés le 15 décembre 2026.
 - Dernière fonctionnalité spécifique commitée à la création de cet inventaire : Google Meet, `80bf3c9e6`.
 - Inventaire établi le **29 octobre 2026** à partir de `git diff v1.34.4 HEAD` et des changements locaux.
 - La reprise de session Matrix et les salles Google Meet sont déployées depuis le 2 novembre 2026 ; leur validation avec un compte réel reste à confirmer.
@@ -18,7 +18,33 @@ redondante, après vérification et migration éventuelle.
 
 Mettre cette référence et les états à jour après chaque fusion, remplacement ou commit concerné.
 
-## Dernier déploiement confirmé — 10 décembre 2026, MAS
+## Dernier déploiement confirmé — 15 décembre 2026, v1.35.7
+
+- Code applicatif **`17f989461`**, release officielle **v1.35.7** (`5af4c0558`) fusionnée.
+- Play/Back du fork : `registry.eoloa.eu/workadventure-{play,back}:v1.35.7-17f989461`, construits depuis
+  une archive Git pour linux/amd64, publiés et vérifiés par tag/digest. Map Storage officiel v1.35.7.
+- **284 tests Play et 33 tests Back réussis (2 ignorés), 30 tests Python de déploiement réussis**.
+  TypeScript Play/Back, Svelte sans erreur/avertissement, i18n et hooks Git complets réussis.
+- SDK Matrix 45.2 : perte du renouvellement reproduite avant adaptation, corrigée avec le patch versionné.
+  Réinstallation propre et double contrôle de l'application des patches dans la construction Play vérifiés.
+  Régressions sur rotation concurrente, reprise après erreur réseau, réouverture et révocation réussies.
+- Chrome : avatars 32/64/128, collisions, aperçus et zoom validés ; rendu des bulles WebGL et Canvas,
+  affichage/masquage/verrouillage/destruction et nettoyage des textures validés sur le vrai Phaser.
+- Production : six services sains, zéro redémarrage, images/paramètres/volumes/endpoints vérifiés.
+  Les 32 fichiers du catalogue personnalisé sont identiques par SHA-256 ; les 31 PNG publics et les
+  fichiers `hall.wam` / `hall.tmj` sont accessibles et vérifiés.
+- MAS `account.eoloa.eu`, synchronisation automatique du profil désactivée, droits `r-cto` et invitations
+  temporaires conservés. API publiques Synapse et MAS fonctionnelles. L'avertissement administrateur
+  `M_BAD_JSON` reste connu (identifiants admin non configurés).
+- Parcours invité en production validé dans Chrome : prénom, entrée sans Cloudron, carte et WebSocket,
+  autre carte refusée, édition interdite, jeton limité à l'onglet ; révocation depuis un autre processus
+  ferme la connexion et empêche un nouvel accès (403). Invitation de contrôle révoquée.
+- La reprise Matrix avec le compte réel et les appels 3CX/Meet restent des validations utilisateur.
+- Retour arrière privé : `/Users/johancappi/.local/state/workadventure/deployments/v1.35.7-17f989461-bh9yi18h`.
+  Sauvegarde préliminaire et preuves navigateur :
+  `/Users/johancappi/.local/state/workadventure/deployments/pre-v1.35.7-20261215`.
+
+## Déploiement précédent — 10 décembre 2026, MAS
 
 - Play/Back `registry.eoloa.eu/workadventure-{play,back}:v1.35.3-b64c02654`, Map Storage officiel v1.35.3.
 - Six services et endpoints validés ; configuration MAS et tests de renouvellement validés.
@@ -472,7 +498,7 @@ médias WorkAdventure pendant la participation déclarée.
 - `GUEST_INVITES_ENABLED` active un accès invité distinct du SSO obligatoire ; désactivé par défaut.
   `GUEST_INVITES_ORIGIN` fournit l’origine publique lorsque `FRONT_URL` est relatif. Play est raccordé au Redis existant.
   Les membres OIDC actuellement porteurs du tag `editor` (groupe `r-cto`) créent et révoquent leurs propres liens
-  dans le menu Inviter. Choix de durée : 1 h, 8 h, 24 h ou 7 jours ; une invitation peut accueillir plusieurs personnes.
+  dans le panneau Partager. Choix de durée : 1 h, 8 h, 24 h ou 7 jours ; une invitation peut accueillir plusieurs personnes.
 - Liens avec secret aléatoire 256 bits dans le fragment URL ; seul le hash est stocké dans Redis, avec TTL.
   Portée exacte : une carte WAM `~/` de l'origine Play. Les formats `_/` ne sont pas pris en charge pour créer des invitations.
 - Page `/guest` : prénom puis entrée sans Cloudron. JWT invité distinct, sans jeton OAuth/Matrix ni tags,
@@ -591,7 +617,7 @@ changements en cours. La comparaison est un outil d'inventaire : ne pas remettre
 ## Historique des adaptations retirées
 
 15 décembre 2026 : chargement Woka Matrix avec ajout local du header Authorization remplacé par
-`fetchMediaBlob` officiel, PR #7126 (`c57a692d1`), inclus dans v1.35.7. Retrait dans cette fusion.
+`fetchMediaBlob` officiel, PR #7126 (`c57a692d1`), inclus dans v1.35.7. Retrait dans la fusion `17f989461`.
 Aucune migration de données ou de configuration. Tests officiels des médias et tests du profil conservés.
 Le contrôle automatique/manuel du profil reste une adaptation distincte et nécessaire.
 

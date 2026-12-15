@@ -1,0 +1,197 @@
+diff --git a/node_modules/matrix-js-sdk/lib/client.d.ts b/node_modules/matrix-js-sdk/lib/client.d.ts
+index 23a753a..8362175 100644
+--- a/node_modules/matrix-js-sdk/lib/client.d.ts
++++ b/node_modules/matrix-js-sdk/lib/client.d.ts
+@@ -134,6 +134,8 @@ export interface ICreateClientOpts {
+      * Required if a {@link refreshToken} is provided.
+      */
+     onTokenRefresh?: TokenRefreshCallback;
++    /** Compatibility sessions use the Matrix refresh endpoint, without an OAuth2 client registration. */
++    tokenRefreshFunction?: IHttpOpts["tokenRefreshFunction"];
+     /**
+      * If this is an OAuth2-native session (as per MSC2965/MSC3861), the OAuth client ID this
+      * application is registered with the delegated auth server under.
+diff --git a/node_modules/matrix-js-sdk/lib/client.js b/node_modules/matrix-js-sdk/lib/client.js
+index d1cbfe6..1dcba74 100644
+--- a/node_modules/matrix-js-sdk/lib/client.js
++++ b/node_modules/matrix-js-sdk/lib/client.js
+@@ -511,6 +511,7 @@ export class MatrixClient extends TypedEventEmitter {
+       accessToken: opts.accessToken,
+       refreshToken: opts.refreshToken,
+       onTokenRefresh: opts.onTokenRefresh,
++      tokenRefreshFunction: opts.tokenRefreshFunction,
+       oauth2ClientConfig: opts.oauthClientId ? {
+         clientId: opts.oauthClientId,
+         deviceId: this.deviceId ?? undefined
+diff --git a/node_modules/matrix-js-sdk/lib/http-api/interface.d.ts b/node_modules/matrix-js-sdk/lib/http-api/interface.d.ts
+index 4deeb94..34bf0f6 100644
+--- a/node_modules/matrix-js-sdk/lib/http-api/interface.d.ts
++++ b/node_modules/matrix-js-sdk/lib/http-api/interface.d.ts
+@@ -59,6 +59,8 @@ export interface IHttpOpts {
+      * Callback called when tokens are refreshed. Must be supplied if refreshToken is supplied.
+      */
+     onTokenRefresh?: TokenRefreshCallback;
++    /** Optional legacy Matrix /refresh callback; native OAuth2 sessions keep the standard lifecycle. */
++    tokenRefreshFunction?: (refreshToken: string) => Promise<AccessTokens>;
+     /**
+      * Configuration needed to refresh (given refreshToken) and revoke (e.g. on logout) tokens for an
+      * OAuth2-native session. Optional; if omitted, tokens will not be refreshed or revoked by the SDK.
+diff --git a/node_modules/matrix-js-sdk/lib/http-api/refresh.js b/node_modules/matrix-js-sdk/lib/http-api/refresh.js
+index 7b39e73..85a2802 100644
+--- a/node_modules/matrix-js-sdk/lib/http-api/refresh.js
++++ b/node_modules/matrix-js-sdk/lib/http-api/refresh.js
+@@ -15,7 +15,7 @@ See the License for the specific language governing permissions and
+ limitations under the License.
+ */
+ 
+-import { TokenRefreshLogoutError } from "./errors.js";
++import { MatrixError, TokenRefreshLogoutError } from "./errors.js";
+ import { sleep } from "../utils.js";
+ import { TokenRefresher } from "../oauth/tokenRefresher.js";
+ import { OAuth2 } from "../oauth/index.js";
+@@ -134,7 +134,7 @@ export class TokenManager {
+    * @returns Promise that resolves to a boolean - true when token was refreshed successfully
+    */
+   async doTokenRefresh(attempt) {
+-    if (!this.opts.refreshToken || !this.opts.oauth2ClientConfig) {
++    if (!this.opts.refreshToken || (!this.opts.oauth2ClientConfig && !this.opts.tokenRefreshFunction)) {
+       this.opts.logger?.error("Unable to refresh token - no refresh token or OAuth2 client config");
+       return TokenRefreshOutcome.Logout;
+     }
+@@ -144,18 +144,17 @@ export class TokenManager {
+     }
+     try {
+       this.opts.logger?.debug("Attempting to refresh token");
+-      const tokenRefresher = await this.ensureTokenRefresher();
+-      if (!tokenRefresher) {
+-        // We already checked `oauth2ClientConfig` is set above, so this should be unreachable.
+-        return TokenRefreshOutcome.Logout;
++      let tokens;
++      if (this.opts.tokenRefreshFunction) {
++        tokens = await this.opts.tokenRefreshFunction(this.opts.refreshToken);
++      } else {
++        const tokenRefresher = await this.ensureTokenRefresher();
++        if (!tokenRefresher) return TokenRefreshOutcome.Logout;
++        tokens = await tokenRefresher.refreshTokens(this.opts.refreshToken, {
++          abortSignal: this.getAbortSignal?.()
++        });
+       }
+-      const {
+-        accessToken,
+-        refreshToken,
+-        expiry
+-      } = await tokenRefresher.refreshTokens(this.opts.refreshToken, {
+-        abortSignal: this.getAbortSignal?.()
+-      });
++      const { accessToken, refreshToken, expiry } = tokens;
+       this.opts.accessToken = accessToken;
+       this.opts.refreshToken = refreshToken;
+       this.latestTokenRefreshExpiry = expiry;
+@@ -165,7 +164,7 @@ export class TokenManager {
+       return TokenRefreshOutcome.Success;
+     } catch (error) {
+       // A TokenRefreshLogoutError is any error on which we should log out so… do that.
+-      if (error instanceof TokenRefreshLogoutError) {
++      if (error instanceof TokenRefreshLogoutError || (this.opts.tokenRefreshFunction && error instanceof MatrixError)) {
+         this.opts.logger?.error("Failed to refresh token", error);
+         return TokenRefreshOutcome.Logout;
+       }
+diff --git a/node_modules/matrix-js-sdk/src/client.ts b/node_modules/matrix-js-sdk/src/client.ts
+index 994f4ca..50d385b 100644
+--- a/node_modules/matrix-js-sdk/src/client.ts
++++ b/node_modules/matrix-js-sdk/src/client.ts
+@@ -348,6 +348,8 @@ export interface ICreateClientOpts {
+      * Required if a {@link refreshToken} is provided.
+      */
+     onTokenRefresh?: TokenRefreshCallback;
++    /** Compatibility sessions use the Matrix refresh endpoint, without an OAuth2 client registration. */
++    tokenRefreshFunction?: IHttpOpts["tokenRefreshFunction"];
+ 
+     /**
+      * If this is an OAuth2-native session (as per MSC2965/MSC3861), the OAuth client ID this
+@@ -1405,6 +1407,7 @@ export class MatrixClient extends TypedEventEmitter<EmittedEvents, ClientEventHa
+             accessToken: opts.accessToken,
+             refreshToken: opts.refreshToken,
+             onTokenRefresh: opts.onTokenRefresh,
++            tokenRefreshFunction: opts.tokenRefreshFunction,
+             oauth2ClientConfig: opts.oauthClientId
+                 ? {
+                       clientId: opts.oauthClientId,
+diff --git a/node_modules/matrix-js-sdk/src/http-api/interface.ts b/node_modules/matrix-js-sdk/src/http-api/interface.ts
+index bc71d86..e5b017e 100644
+--- a/node_modules/matrix-js-sdk/src/http-api/interface.ts
++++ b/node_modules/matrix-js-sdk/src/http-api/interface.ts
+@@ -82,6 +82,8 @@ export interface IHttpOpts {
+      * Callback called when tokens are refreshed. Must be supplied if refreshToken is supplied.
+      */
+     onTokenRefresh?: TokenRefreshCallback;
++    /** Optional legacy Matrix /refresh callback; native OAuth2 sessions keep the standard lifecycle. */
++    tokenRefreshFunction?: (refreshToken: string) => Promise<AccessTokens>;
+     /**
+      * Configuration needed to refresh (given refreshToken) and revoke (e.g. on logout) tokens for an
+      * OAuth2-native session. Optional; if omitted, tokens will not be refreshed or revoked by the SDK.
+diff --git a/node_modules/matrix-js-sdk/src/http-api/refresh.ts b/node_modules/matrix-js-sdk/src/http-api/refresh.ts
+index b344a20..eaaf6b1 100644
+--- a/node_modules/matrix-js-sdk/src/http-api/refresh.ts
++++ b/node_modules/matrix-js-sdk/src/http-api/refresh.ts
+@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
+ limitations under the License.
+ */
+ 
+-import { TokenRefreshLogoutError } from "./errors.ts";
++import { MatrixError, TokenRefreshLogoutError } from "./errors.ts";
+ import { type AccessTokens, type IHttpOpts, type OAuth2ClientConfig } from "./interface.ts";
+ import { sleep } from "../utils.ts";
+ import { TokenRefresher } from "../oauth/tokenRefresher.ts";
+@@ -39,6 +39,7 @@ const REFRESH_ON_ERROR_IF_TOKEN_EXPIRES_WITHIN_MS = 60 * 1000;
+ type Opts = Pick<
+     IHttpOpts,
+     | "onTokenRefresh"
++    | "tokenRefreshFunction"
+     | "logger"
+     | "refreshToken"
+     | "accessToken"
+@@ -158,7 +159,7 @@ export class TokenManager {
+      * @returns Promise that resolves to a boolean - true when token was refreshed successfully
+      */
+     private async doTokenRefresh(attempt?: number): Promise<TokenRefreshOutcome> {
+-        if (!this.opts.refreshToken || !this.opts.oauth2ClientConfig) {
++        if (!this.opts.refreshToken || (!this.opts.oauth2ClientConfig && !this.opts.tokenRefreshFunction)) {
+             this.opts.logger?.error("Unable to refresh token - no refresh token or OAuth2 client config");
+             return TokenRefreshOutcome.Logout;
+         }
+@@ -170,15 +171,17 @@ export class TokenManager {
+ 
+         try {
+             this.opts.logger?.debug("Attempting to refresh token");
+-            const tokenRefresher = await this.ensureTokenRefresher();
+-            if (!tokenRefresher) {
+-                // We already checked `oauth2ClientConfig` is set above, so this should be unreachable.
+-                return TokenRefreshOutcome.Logout;
++            let tokens: AccessTokens;
++            if (this.opts.tokenRefreshFunction) {
++                tokens = await this.opts.tokenRefreshFunction(this.opts.refreshToken);
++            } else {
++                const tokenRefresher = await this.ensureTokenRefresher();
++                if (!tokenRefresher) return TokenRefreshOutcome.Logout;
++                tokens = await tokenRefresher.refreshTokens(this.opts.refreshToken, {
++                    abortSignal: this.getAbortSignal?.(),
++                });
+             }
+-
+-            const { accessToken, refreshToken, expiry } = await tokenRefresher.refreshTokens(this.opts.refreshToken, {
+-                abortSignal: this.getAbortSignal?.(),
+-            });
++            const { accessToken, refreshToken, expiry } = tokens;
+             this.opts.accessToken = accessToken;
+             this.opts.refreshToken = refreshToken;
+             this.latestTokenRefreshExpiry = expiry;
+@@ -188,7 +191,7 @@ export class TokenManager {
+             return TokenRefreshOutcome.Success;
+         } catch (error) {
+             // A TokenRefreshLogoutError is any error on which we should log out so… do that.
+-            if (error instanceof TokenRefreshLogoutError) {
++            if (error instanceof TokenRefreshLogoutError || (this.opts.tokenRefreshFunction && error instanceof MatrixError)) {
+                 this.opts.logger?.error("Failed to refresh token", error);
+                 return TokenRefreshOutcome.Logout;
+             }

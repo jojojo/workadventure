@@ -10,6 +10,7 @@ import Debug from "debug";
 import { getColorByString } from "../../../../Utils/ColorGenerator";
 import { localUserStore } from "../../../../Connection/LocalUserStore";
 import type { UserProviderMerger } from "../../../UserProviderMerger/UserProviderMerger";
+import { fetchMediaBlob, resolveMediaUrl } from "../MatrixMediaResolver";
 
 const debug = Debug("matrix");
 
@@ -90,37 +91,17 @@ async function sha256HexOfBlob(blob: Blob): Promise<string> {
 /**
  * Fetch image bytes for hashing or upload. Supports http(s), data:, and Matrix mxc:
  * (resolved via the client's homeserver media endpoint — raw fetch cannot use mxc:).
- *
- * When fetching a Matrix mxc:// media URL, the access token is sent in the Authorization
- * header so that Synapse instances with Authenticated Media (MSC3916) enabled can serve
- * the resource (direct browser fetch without credentials returns M_NOT_FOUND).
  */
 async function fetchWokaImageAsBlob(client: MatrixClient, src: string): Promise<Blob | undefined> {
+    if (src.startsWith("mxc:")) {
+        return fetchMediaBlob(client, src);
+    }
     try {
-        const isMxc = src.startsWith("mxc:");
-        const url = matrixOrPlainUrlToHttp(client, src);
-        if (!url) {
-            return undefined;
-        }
-        const headers: HeadersInit = {};
-        if (isMxc) {
-            const accessToken = client.getAccessToken();
-            if (accessToken) {
-                headers["Authorization"] = `Bearer ${accessToken}`;
-            }
-        }
-        const response = await fetch(url, { headers });
+        const response = await fetch(src);
         return response.ok ? response.blob() : undefined;
     } catch {
         return undefined;
     }
-}
-
-function matrixOrPlainUrlToHttp(client: MatrixClient, src: string): string | undefined {
-    if (src.startsWith("mxc:")) {
-        return client.mxcUrlToHttp(src) ?? undefined;
-    }
-    return src;
 }
 
 /**
@@ -208,26 +189,16 @@ export function getWokaPictureUrlFromUserProviderMerger(
     return undefined;
 }
 
-function avatarHttp96(client: MatrixClient, mxc: string | null | undefined): string | undefined {
-    if (!mxc) {
-        return undefined;
-    }
-    return client.mxcUrlToHttp(mxc, 96, 96) ?? undefined;
-}
-
-export function resolveDirectMessagePeerAvatarUrl(
+export async function resolveDirectMessagePeerAvatarUrl(
     matrixUserId: string,
-    roomMemberHttpAvatar: string | null | undefined,
+    roomMemberAvatarMxc: string | null | undefined,
     matrixClient: MatrixClient,
     merger: UserProviderMerger | undefined,
-): string | undefined {
-    if (roomMemberHttpAvatar) {
-        return roomMemberHttpAvatar;
-    }
-
-    const profileHttp = avatarHttp96(matrixClient, matrixClient.getUser(matrixUserId)?.avatarUrl);
-    if (profileHttp) {
-        return profileHttp;
+): Promise<string | undefined> {
+    const avatarMxc = roomMemberAvatarMxc || matrixClient.getUser(matrixUserId)?.avatarUrl;
+    const avatarUrl = await resolveMediaUrl(matrixClient, avatarMxc, { width: 96, height: 96, method: "scale" });
+    if (avatarUrl) {
+        return avatarUrl;
     }
 
     if (merger) {

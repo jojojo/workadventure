@@ -424,7 +424,11 @@ def checks(directory):
                   "tests/pusher/OpenIDTagsIntegration.test.ts", "tests/pusher/OpenIDClientRefresh.test.ts",
                   "tests/pusher/AuthenticateControllerMe.test.ts", "tests/pusher/AuthenticateControllerDesktop.test.ts",
                   "tests/pusher/MatrixAuthentication.test.ts", "tests/pusher/AuthenticateControllerMas.test.ts", "tests/pusher/GuestInvitations.test.ts",
-                  "tests/front/Connection/GuestAuthStorage.test.ts"]),
+                  "tests/front/Connection/GuestAuthStorage.test.ts",
+                  "tests/front/Phaser/Entity/ConversationBubble.test.ts", "tests/front/Phaser/Game/UsernameDomLayer.test.ts",
+                  "tests/front/Phaser/Map/LayersIterator.test.ts", "tests/front/Stores/CalendarStore.test.ts",
+                  "tests/front/Chat/Connection/MatrixChatRoomMemberTyping.test.ts",
+                  "tests/front/WebRtc/ProximitySpaceManager.test.ts"]),
         ("back", ["npm", "test", "--", "--run", "tests/Space.test.ts"])]
     for index, (package, command) in enumerate(commands):
         say(f"Validation {package} : {' '.join(command)}")

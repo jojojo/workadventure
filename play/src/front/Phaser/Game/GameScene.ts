@@ -187,7 +187,12 @@ import { UserProviderMerger } from "../../Chat/UserProviderMerger/UserProviderMe
 import { AdminUserProvider } from "../../Chat/UserProvider/AdminUserProvider";
 import { ExtensionModuleStatusSynchronization } from "../../Rules/StatusRules/ExtensionModuleStatusSynchronization";
 import { resetAllStatusStoreExcept } from "../../Rules/StatusRules/statusChangerFunctions";
-import { calendarEventsStore, isActivatedStore as isCalendarActiveStore } from "../../Stores/CalendarStore";
+import {
+    allCalendarEventsStore,
+    calendarSelectionStore,
+    calendarSourcesStore,
+    isActivatedStore as isCalendarActiveStore,
+} from "../../Stores/CalendarStore";
 import { isActivatedStore as isTodoListActiveStore, todoListsStore } from "../../Stores/TodoListStore";
 import { externalSvelteComponentService } from "../../Stores/Utils/externalSvelteComponentService";
 import type { ExtensionModule } from "../../ExternalModule/ExtensionModule";
@@ -1530,9 +1535,7 @@ export class GameScene extends DirtyScene {
         // If a user close to a bubble has moved, we need to recompute that bubble shape.
         for (const group of this.groups.values()) {
             if (group.needsStep || group.isAnimating || conversationBubblesToUpdate.has(group)) {
-                group.step(this.getConversationBubbleAvatars(group));
-            } else {
-                group.rest();
+                group.step(this.getConversationBubbleAvatars(group), delta);
             }
         }
         this.hasMovedThisFrame = false;
@@ -2696,7 +2699,9 @@ export class GameScene extends DirtyScene {
                         roomId: this.roomUrl,
                         externalModuleMessage: connection.externalModuleMessage,
                         onExtensionModuleStatusChange: ExtensionModuleStatusSynchronization.onStatusChange,
-                        calendarEventsStoreUpdate: calendarEventsStore.update,
+                        calendarEventsStoreUpdate: allCalendarEventsStore.update,
+                        calendarSourcesStoreUpdate: calendarSourcesStore.update,
+                        calendarSelectionStore,
                         todoListStoreUpdate: todoListsStore.update,
                         openCoWebSite: openCoWebSiteWithoutSource,
                         closeCoWebsite,

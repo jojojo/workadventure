@@ -413,6 +413,73 @@ describe("MatrixClientWrapper", () => {
             expect(fetchFn.mock.calls.filter(([url]) => requestUrl(url).endsWith("/refresh"))).toHaveLength(1);
         });
 
+        it("shares one rotating refresh across concurrent requests", async () => {
+            const store = renewableSession();
+            let completeRefresh: (response: Response) => void = () => {
+                throw new Error("Refresh not started");
+            };
+            const refresh = new Promise<Response>((resolve) => {
+                completeRefresh = resolve;
+            });
+            const fetchFn = homeserver(() => refresh);
+            const createClient = (opts: ICreateClientOpts) => createSdkClient({ ...opts, fetchFn });
+            const client = await new MatrixClientWrapper(
+                "https://matrix.example.org",
+                store,
+                createClient,
+            ).initMatrixClient();
+            const requests = [client.whoami(), client.whoami(), client.whoami()];
+            await vi.waitFor(() =>
+                expect(fetchFn.mock.calls.filter(([url]) => requestUrl(url).endsWith("/refresh"))).toHaveLength(1),
+            );
+            completeRefresh(
+                new Response(
+                    JSON.stringify({
+                        access_token: "renewed-token",
+                        refresh_token: "rotated-refresh",
+                        expires_in_ms: 60_000,
+                    }),
+                ),
+            );
+            const identities = await Promise.all(requests);
+            expect(identities.every((identity) => identity.device_id === "VERIFIED_DEVICE")).toBe(true);
+            expect(fetchFn.mock.calls.filter(([url]) => requestUrl(url).endsWith("/refresh"))).toHaveLength(1);
+            expect(store.getMatrixRefreshToken()).toBe("rotated-refresh");
+            expect(store.setMatrixAccessToken).toHaveBeenCalledOnce();
+        });
+
+        it("retries a transient refresh failure on the next request without losing the device", async () => {
+            const store = renewableSession();
+            let attempts = 0;
+            const fetchFn = homeserver(() => {
+                if (++attempts === 1) throw new TypeError("Network temporarily unavailable");
+                return new Response(
+                    JSON.stringify({
+                        access_token: "renewed-token",
+                        refresh_token: "rotated-refresh",
+                        expires_in_ms: 60_000,
+                    }),
+                );
+            });
+            const createClient = (opts: ICreateClientOpts) => createSdkClient({ ...opts, fetchFn });
+            const client = await new MatrixClientWrapper(
+                "https://matrix.example.org",
+                store,
+                createClient,
+            ).initMatrixClient();
+            const loggedOut = vi.fn();
+            client.on(HttpApiEvent.SessionLoggedOut, loggedOut);
+            try {
+                await expect(client.whoami()).rejects.toThrow();
+                await expect(client.whoami()).resolves.toMatchObject({ device_id: "VERIFIED_DEVICE" });
+                expect(attempts).toBe(2);
+                expect(loggedOut).not.toHaveBeenCalled();
+                expect(store.clearMatrixSession).not.toHaveBeenCalled();
+            } finally {
+                client.off(HttpApiEvent.SessionLoggedOut, loggedOut);
+            }
+        });
+
         it("renews before validating an existing session on SSO return instead of replacing its device", async () => {
             const store = renewableSession();
             const fetchFn = homeserver();

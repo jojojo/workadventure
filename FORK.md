@@ -9,7 +9,7 @@ redondante, après vérification et migration éventuelle.
 
 ## Référence et états
 
-- Dernière release officielle fusionnée : **`v1.35.3`**, synchronisation et déploiement confirmés le 9 décembre 2026.
+- Dernière release officielle fusionnée : **`v1.35.7`** (`5af4c0558`), synchronisation du 15 décembre 2026 ; validation et déploiement en cours.
 - Dernière fonctionnalité spécifique commitée à la création de cet inventaire : Google Meet, `80bf3c9e6`.
 - Inventaire établi le **29 octobre 2026** à partir de `git diff v1.34.4 HEAD` et des changements locaux.
 - La reprise de session Matrix et les salles Google Meet sont déployées depuis le 2 novembre 2026 ; leur validation avec un compte réel reste à confirmer.
@@ -18,7 +18,14 @@ redondante, après vérification et migration éventuelle.
 
 Mettre cette référence et les états à jour après chaque fusion, remplacement ou commit concerné.
 
-## Dernier déploiement confirmé — 9 décembre 2026, invitations externes
+## Dernier déploiement confirmé — 10 décembre 2026, MAS
+
+- Play/Back `registry.eoloa.eu/workadventure-{play,back}:v1.35.3-b64c02654`, Map Storage officiel v1.35.3.
+- Six services et endpoints validés ; configuration MAS et tests de renouvellement validés.
+- L'utilisateur signale une connexion Matrix plus stable. Pas de changement des clés ni des appareils.
+- Détails et retour arrière dans l'entrée MAS de l'inventaire ci-dessous.
+
+## Déploiement précédent — 9 décembre 2026, invitations externes
 
 - Release **v1.35.3**, code **`f26fd4a46`**, images Play/Back du fork
   `registry.eoloa.eu/workadventure-{play,back}:v1.35.3-f26fd4a46`, construites depuis une archive Git
@@ -137,6 +144,38 @@ Mettre cette référence et les états à jour après chaque fusion, remplacemen
   PNG public vérifié, identifiant accepté par le service, catalogue publié et aucun changement d'identifiant
   de conteneur ni de compteur de redémarrage pendant l'import. Sauvegarde privée :
   `/Users/johancappi/.local/state/workadventure/deployments/woka-imports/20261102-100713-9d6eda52`.
+
+## Examen de la v1.35.7 — 15 décembre 2026
+
+Référence figée : `v1.35.7` (`5af4c0558`), incluant v1.35.4, v1.35.5 et v1.35.6.
+Le master postérieur (notamment le compte Matrix attendu au SSO) n'est pas intégré.
+Un conflit résolu en adoptant le chargement officiel des médias authentifiés dans `WaMatrixProfileService`.
+
+| Adaptation | Décision après examen de v1.35.3..v1.35.7 et du code officiel |
+| --- | --- |
+| Présence externe / 3CX | Conserver : aucun producteur équivalent ; raccordement `GameScene` et priorité téléphonique conservés malgré les ajouts calendriers. |
+| Profil Matrix automatique / manuel | Conserver : aucune option officielle équivalente à `MATRIX_AUTO_SYNC` ou à la synchronisation manuelle d'avatar. Les nouveaux médias authentifiés s'appliquent aux deux parcours. |
+| Authentification des images Woka Matrix | Remplacer par `fetchMediaBlob` officiel (#7126) : l'ancien ajout local du header Authorization devient redondant. |
+| Reprise / renouvellement Matrix | Adapter : le SDK 45.2 a supprimé `tokenRefreshFunction`. Patch versionné rétablissant ce callback uniquement pour nos sessions de compatibilité, avec types et runtime ; gestion OAuth2 native inchangée. Single-flight et gestion d'expiration du SDK conservées. |
+| Authentification MAS | Conserver : l'amont stable ne sépare pas les routes MAS et Synapse ; SSO navigateur/desktop, rotation et logout gardent le routage local. |
+| Google Meet | Conserver : pas de module équivalent ; nouveaux paramètres calendrier ajoutés sans retirer Meet ni son isolation des médias. |
+| OpenID / locale | Conserver : aucun remplacement de nos claims de nom, de locale ou de renouvellement OAuth. |
+| Groupes OIDC / édition | Conserver : aucune correspondance configurable équivalente ; `r-cto` → `editor` reste le seul groupe autorisé. |
+| Invitations externes | Conserver : pas d'équivalent auto-hébergé dans cette release ; accès limité à la carte, sans édition ou Matrix, et révocation inchangés. |
+| URL de cartes | Conserver : le format `_/` reste absent de l'autorisation officielle. |
+| Types d'espace Back | Conserver : l'amont utilise encore `parse`; notre `safeParse` et son test restent nécessaires. |
+| Avatars HD, catalogue, compagnons et Johan | Conserver : pas de résolution variable ni catalogue dynamique équivalent. Vérification navigateur avec le rendu Phaser réel et empreintes des fichiers persistants. |
+| CI / construction / déploiement | Conserver : gardes du fork, Sentry optionnel, archive Git et contrôles Portainer. Le patch SDK est appliqué par `npm ci` avant le bundling frontend ; pas de nouveau service ni de migration de données. |
+
+Sauvegarde préliminaire privée de la stack effective, des images et des empreintes du catalogue :
+`/Users/johancappi/.local/state/workadventure/deployments/pre-v1.35.7-20261215`.
+Les 32 fichiers personnalisés sont présents avant mise à jour. Production précédente : v1.35.3-b64c02654.
+Les premiers tests ont reproduit une perte de renouvellement sous SDK 45.2 ; les mêmes tests passent
+avec le patch, y compris les nouvelles régressions concurrence et reprise après erreur réseau.
+Le contrôle Chrome des avatars 32/64/128, collisions, aperçus et zoom est réussi. Le rendu réel des
+bulles est vérifié en WebGL et Canvas : affichage, masquage, verrouillage, destruction et absence de
+texture de rayon résiduelle. Réinstallation propre des dépendances avec application du patch SDK exigée
+avant validation ; la construction Docker refuse explicitement un patch non applicable.
 
 ## Examen de la v1.35.3 — 9 décembre 2026
 
@@ -364,7 +403,7 @@ et impose une nouvelle vérification dans Element.
 - Une session révoquée est remplacée ; un incident réseau ou une limitation temporaire ne crée pas de nouvel
   appareil. Une déconnexion explicite reste une vraie déconnexion Matrix. La première vérification, un nouveau
   navigateur ou l'effacement des données peuvent toujours nécessiter une vérification.
-- Correctif local du 13 novembre 2026, **non déployé** : demande de jetons renouvelables au login et
+- Correctif local du 13 novembre 2026, déployé et vérifié le 10 décembre 2026 : demande de jetons renouvelables au login et
   raccordement de `tokenRefreshFunction` au SDK, pour le chat et le contrôle `/account/whoami` du retour SSO.
   Les jetons renouvelés sont enregistrés avant leur utilisation pour permettre la réouverture suivante.
   Une erreur réseau, une limitation ou une erreur serveur pendant le renouvellement ne déconnecte pas le client ;
@@ -486,43 +525,6 @@ médias WorkAdventure pendant la participation déclarée.
 - **Retrait possible :** construction officielle utilisable dans notre environnement sans secrets de
   télémétrie obligatoires. Migrer les paramètres de déploiement avant de retirer leurs fichiers locaux.
 
-## Procédure de synchronisation avec le dépôt officiel
-
-1. Partir d'un état Git identifié et distinguer les changements non commités. Choisir une référence officielle
-   précise. Mettre à jour les références distantes et lire les changements de la release.
-2. Pour **chaque entrée** ci-dessus, examiner le code, les tests et la disponibilité auto-hébergée de l'amont.
-   Un nom similaire, une annonce commerciale ou l'absence de conflit Git ne prouve pas l'équivalence.
-3. Décider : **conserver**, **adapter**, **remplacer partiellement** ou **retirer**. En cas de remplacement,
-   décrire la migration des variables, données de carte, sessions et usages existants.
-4. Intégrer la release puis retirer les morceaux redondants : implémentation, raccordements, variables,
-   traductions, documentation et tests qui ne servent que l'ancien code. Conserver les tests de comportement
-   utiles, en les adaptant au code officiel. Ne pas réinitialiser les données pour contourner une migration.
-5. Exécuter les tests ciblés, vérifications TypeScript/Svelte/i18n et constructions pertinents. Contrôler les
-   parcours utilisateurs listés dans l'inventaire, notamment les options désactivées et les erreurs réseau.
-6. Mettre à jour ce fichier : référence officielle, décision par adaptation, limites restantes et preuves de
-   validation. Pour une adaptation retirée, ajouter une ligne à l'historique ci-dessous avec la référence
-   officielle qui la remplace et le commit local de retrait.
-
-Pour retrouver les écarts sans confondre historique officiel et adaptations locales :
-
-```sh
-git diff --name-status v1.35.3 HEAD
-git diff --stat v1.35.3 HEAD
-git log --first-parent --oneline
-```
-
-Remplacer `v1.35.3` par la référence mise à jour en tête de ce fichier. Examiner aussi `git diff` pour les
-changements en cours. La comparaison est un outil d'inventaire : ne pas remettre en bloc tous les fichiers
-à la version officielle, ni considérer chaque ancien commit comme un correctif encore nécessaire.
-
-## Historique des adaptations retirées
-
-Pas de retrait documenté à la création de cet inventaire. Ne pas remplir cette section sur la seule base
-d'une ressemblance avec une fonctionnalité officielle.
-
-Format à utiliser : date ; adaptation ; release/PR/commit officiel de remplacement ; commit local de retrait ;
-migration éventuelle ; validation effectuée.
-
 ### Authentification Matrix déléguée à MAS — correctif du 10 décembre 2026
 
 **Besoin :** après la migration Cloudron Synapse 2.0.0, les routes `login` sur `matrix.eoloa.eu`
@@ -556,3 +558,42 @@ renvoient `M_UNRECOGNIZED`, tandis que MAS les expose sur `account.eoloa.eu`.
   Aucun identifiant n'a été ajouté ni inventé ; ce point est distinct du SSO utilisateur.
 - Retour arrière privé :
   `/Users/johancappi/.local/state/workadventure/deployments/v1.35.3-b64c02654-8lnicb5c`.
+
+## Procédure de synchronisation avec le dépôt officiel
+
+1. Partir d'un état Git identifié et distinguer les changements non commités. Choisir une référence officielle
+   précise. Mettre à jour les références distantes et lire les changements de la release.
+2. Pour **chaque entrée** ci-dessus, examiner le code, les tests et la disponibilité auto-hébergée de l'amont.
+   Un nom similaire, une annonce commerciale ou l'absence de conflit Git ne prouve pas l'équivalence.
+3. Décider : **conserver**, **adapter**, **remplacer partiellement** ou **retirer**. En cas de remplacement,
+   décrire la migration des variables, données de carte, sessions et usages existants.
+4. Intégrer la release puis retirer les morceaux redondants : implémentation, raccordements, variables,
+   traductions, documentation et tests qui ne servent que l'ancien code. Conserver les tests de comportement
+   utiles, en les adaptant au code officiel. Ne pas réinitialiser les données pour contourner une migration.
+5. Exécuter les tests ciblés, vérifications TypeScript/Svelte/i18n et constructions pertinents. Contrôler les
+   parcours utilisateurs listés dans l'inventaire, notamment les options désactivées et les erreurs réseau.
+6. Mettre à jour ce fichier : référence officielle, décision par adaptation, limites restantes et preuves de
+   validation. Pour une adaptation retirée, ajouter une ligne à l'historique ci-dessous avec la référence
+   officielle qui la remplace et le commit local de retrait.
+
+Pour retrouver les écarts sans confondre historique officiel et adaptations locales :
+
+```sh
+git diff --name-status v1.35.7 HEAD
+git diff --stat v1.35.7 HEAD
+git log --first-parent --oneline
+```
+
+Remplacer `v1.35.7` par la référence mise à jour en tête de ce fichier. Examiner aussi `git diff` pour les
+changements en cours. La comparaison est un outil d'inventaire : ne pas remettre en bloc tous les fichiers
+à la version officielle, ni considérer chaque ancien commit comme un correctif encore nécessaire.
+
+## Historique des adaptations retirées
+
+15 décembre 2026 : chargement Woka Matrix avec ajout local du header Authorization remplacé par
+`fetchMediaBlob` officiel, PR #7126 (`c57a692d1`), inclus dans v1.35.7. Retrait dans cette fusion.
+Aucune migration de données ou de configuration. Tests officiels des médias et tests du profil conservés.
+Le contrôle automatique/manuel du profil reste une adaptation distincte et nécessaire.
+
+Format à utiliser : date ; adaptation ; release/PR/commit officiel de remplacement ; commit local de retrait ;
+migration éventuelle ; validation effectuée.

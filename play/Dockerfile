@@ -17,9 +17,9 @@ ARG NODE_OPTIONS="--max-old-space-size=16384"
 WORKDIR /usr/src
 RUN apt-get update && apt-get install -y git
 COPY package.json package-lock.json ./
-# The root postinstall runs patch-package during the npm ci below; it needs the
-# patch files present in the build context, otherwise the play build bundles an
-# unpatched phaser (patches/phaser+4.2.0.patch fixes TilemapGPULayer rendering).
+# The root postinstall applies the patches during npm ci. Keep them in the build
+# context to fix Phaser GPU layers and preserve Matrix compatibility-session renewal.
+# The explicit check below also fails the build if a required patch cannot be applied.
 COPY patches ./patches
 COPY play/package.json play/package.json
 COPY play/packages/iframe-api-typings/package.json play/packages/iframe-api-typings/package.json
@@ -30,7 +30,8 @@ COPY libs/tailwind/package.json libs/tailwind/package.json
 COPY libs/store-utils/package.json libs/store-utils/package.json
 COPY libs/shared-utils/package.json libs/shared-utils/package.json
 COPY libs/desktop-api/package.json libs/desktop-api/package.json
-RUN npm ci --workspace=workadventure-play --workspace=@workadventure/iframe-api-typings...
+RUN npm ci --workspace=workadventure-play --workspace=@workadventure/iframe-api-typings... && \
+    npx --no-install patch-package --error-on-fail
 COPY libs ./libs
 COPY --from=proto-builder /usr/libs/messages/src ./libs/messages/src
 COPY play ./play

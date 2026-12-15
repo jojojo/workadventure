@@ -57,6 +57,13 @@ reconnect via SSO and verify the replacement device as usual. Without this optio
 classic Synapse SSO and its identity provider selection are unchanged.
 
 
+The fork includes a versioned [matrix-js-sdk 45.2 compatibility patch](../../../patches/matrix-js-sdk+45.2.0.patch).
+The SDK removed `tokenRefreshFunction` in favour of native OAuth2 token management. Our existing SSO
+compatibility sessions still use Matrix `/refresh`, so the patch restores this optional callback while
+leaving native OAuth2 behaviour intact. The SDK retains its single-flight refresh coordination and token
+expiry checks. WorkAdventure persists rotations and rejects late results after logout or an owner change.
+Regression tests use the real SDK, including concurrent requests, reopening, transient failures and revocation.
+
 ## Synapse configuration
 
 ### OpenID Connect provider

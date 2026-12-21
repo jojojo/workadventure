@@ -66,7 +66,11 @@ function fakeResponse() {
 describe("AuthenticateController MAS redirects", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mocks.getUserInfo.mockResolvedValue({ email: "user@example.com", matrix_identity_provider: "oidc-cloudron" });
+        mocks.getUserInfo.mockResolvedValue({
+            email: "user@example.com",
+            matrix_identity_provider: "oidc-cloudron",
+            matrix_local_part: "user",
+        });
         mocks.createDesktopAuthCode.mockResolvedValue("desktop-code");
     });
 
@@ -92,6 +96,7 @@ describe("AuthenticateController MAS redirects", () => {
         expect(res.send).toHaveBeenCalledOnce();
         const html = res.send.mock.calls[0][0];
         expect(html).toContain("https://account.example.org/_matrix/client/v3/login/sso/redirect?");
+        expect(html).toContain("localpart%3Duser");
         expect(html).not.toContain("oidc-cloudron");
         expect(html).not.toContain("https://matrix.example.org/_matrix/client/v3/login");
         expect(res.redirectedTo).toBeUndefined();

@@ -6,6 +6,7 @@ import { EventType, Visibility } from "matrix-js-sdk";
 import { slugify } from "@workadventure/shared-utils/src/Jitsi/slugify";
 import { matrixAuthenticationUrl } from "../../common/MatrixAuthentication";
 import {
+    MATRIX_ADMIN_ACCESS_TOKEN,
     MATRIX_ADMIN_PASSWORD,
     MATRIX_ADMIN_USER,
     MATRIX_API_URI,
@@ -73,6 +74,14 @@ class MatrixProvider {
                     throw error;
                 }
 
+                if (MATRIX_ADMIN_ACCESS_TOKEN) {
+                    // A configured token cannot be renewed by logging in again: someone has to issue a new one.
+                    console.error(
+                        "The Matrix admin access token (MATRIX_ADMIN_ACCESS_TOKEN) was rejected: it was revoked or is invalid. Issue a new one and redeploy.",
+                    );
+                    throw error;
+                }
+
                 requestConfig._matrixTokenRetried = true;
 
                 const refreshedAccessToken = await this.refreshAccessToken(accessToken);
@@ -117,6 +126,10 @@ class MatrixProvider {
     }
 
     private async loadAccessToken(): Promise<string> {
+        if (MATRIX_ADMIN_ACCESS_TOKEN) {
+            return MATRIX_ADMIN_ACCESS_TOKEN;
+        }
+
         const redisClient = await getRedisClient();
         if (redisClient) {
             const cachedAccessToken = await redisClient.get(ACCESS_TOKEN_REDIS_KEY);

@@ -39,6 +39,7 @@ export const OPID_CLIENT_REDIRECT_LOGOUT_URL = `${PUSHER_URL}/logout-callback`;
 export const OPID_PROFILE_SCREEN_PROVIDER: string | undefined = undefined;
 export const OPID_SCOPE = "openid email profile ";
 export const OPID_PROMPT: string | undefined = undefined;
+export const OPID_LOGIN_BUTTON_PROMPT = "login";
 export const OPID_ACCESS_TYPE: string | undefined = undefined;
 export const OPID_USERNAME_CLAIM = "username";
 export const OPID_DISPLAY_NAME_CLAIM = "name";
@@ -46,6 +47,7 @@ export const OPID_LOCALE_CLAIM = "locale";
 export const OPID_WOKA_NAME_POLICY: OpidWokaNamePolicy = "user_input";
 export const OPENID_TAGS_MAPPING = undefined;
 export const OPID_TAGS_CLAIM = "tags";
+export const OPID_RP_INITIATED_LOGOUT = false;
 export const DISABLE_ANONYMOUS = false;
 export const PROMETHEUS_AUTHORIZATION_TOKEN: string | undefined = undefined;
 export const PROMETHEUS_PORT = 0;
@@ -56,7 +58,7 @@ export const ENABLE_CHAT_DISCONNECTED_LIST = true;
 export const DEFAULT_WOKA_NAME = "";
 export const DEFAULT_WOKA_TEXTURE = "";
 export const SKIP_CAMERA_PAGE = false;
-export const BYPASS_PWA = false;
+export const BYPASS_APP = false;
 export const PROVIDE_DEFAULT_WOKA_NAME: "no" | "random" | "fix" | "fix-plus-random-numbers" | undefined = undefined;
 export const PROVIDE_DEFAULT_WOKA_TEXTURE: "no" | "random" | "fix" | undefined = undefined;
 export const ENABLE_OPENAPI_ENDPOINT = false;
@@ -99,6 +101,7 @@ export const MATRIX_PUBLIC_URI: string | undefined = undefined;
 export const MATRIX_API_URI: string | undefined = undefined;
 export const MATRIX_ADMIN_USER = "test-matrix-user";
 export const MATRIX_ADMIN_PASSWORD = "test-matrix-password";
+export const MATRIX_ADMIN_ACCESS_TOKEN: string | undefined = undefined;
 export const MATRIX_DOMAIN = "matrix.test";
 export const MATRIX_AUTO_SYNC = "true";
 export const ENABLE_SAY = true;
@@ -111,6 +114,7 @@ export const LIVEKIT_RECORDING_S3_REGION: string | undefined = undefined;
 export const LIVEKIT_PIXEL_DENSITY = 2 / 3;
 export const ENABLE_ISSUE_REPORT = true;
 export const ENABLE_TUTORIAL = true;
+export const ONBOARDING_START_DELAY = 30;
 export const GRPC_MAX_MESSAGE_SIZE = 20 * 1024 * 1024;
 export const ANALYTICS_FLUSH_INTERVAL_MS = 10_000;
 export const ANALYTICS_TIMEOUT_MS = 2_000;
@@ -182,10 +186,11 @@ export const FRONT_ENVIRONMENT_VARIABLES: FrontConfigurationInterface = {
     DEFAULT_WOKA_NAME,
     DEFAULT_WOKA_TEXTURE,
     SKIP_CAMERA_PAGE,
-    BYPASS_PWA,
+    BYPASS_APP,
     PROVIDE_DEFAULT_WOKA_NAME,
     PROVIDE_DEFAULT_WOKA_TEXTURE,
     ENABLE_TUTORIAL,
+    ONBOARDING_START_DELAY,
 };
 
 export const GUEST_INVITES_ENABLED = false;

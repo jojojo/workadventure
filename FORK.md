@@ -9,7 +9,7 @@ redondante, après vérification et migration éventuelle.
 
 ## Référence et états
 
-- Dernière release officielle fusionnée : **`v1.35.7`** (`5af4c0558`), synchronisation et déploiement confirmés le 15 décembre 2026.
+- Dernière release officielle fusionnée : **`v1.36.1`**, synchronisation du 21 décembre 2026 ; déploiement en cours de validation.
 - Dernière fonctionnalité spécifique commitée à la création de cet inventaire : Google Meet, `80bf3c9e6`.
 - Inventaire établi le **29 octobre 2026** à partir de `git diff v1.34.4 HEAD` et des changements locaux.
 - La reprise de session Matrix et les salles Google Meet sont déployées depuis le 2 novembre 2026 ; leur validation avec un compte réel reste à confirmer.
@@ -170,6 +170,36 @@ Mettre cette référence et les états à jour après chaque fusion, remplacemen
   PNG public vérifié, identifiant accepté par le service, catalogue publié et aucun changement d'identifiant
   de conteneur ni de compteur de redémarrage pendant l'import. Sauvegarde privée :
   `/Users/johancappi/.local/state/workadventure/deployments/woka-imports/20261102-100713-9d6eda52`.
+
+## Examen de la v1.36.1 — 21 décembre 2026
+
+Référence figée : tag officiel `v1.36.1`, incluant v1.35.8 et v1.36.0.
+Chaque adaptation a été comparée au code de cette release ; le master ultérieur n'est pas intégré.
+
+| Adaptation | Décision après examen |
+| --- | --- |
+| Présence externe / 3CX | Conserver : aucun producteur équivalent ; transport externe et priorité média conservés. |
+| Profil Matrix automatique / manuel | Conserver : aucune option officielle équivalente à `MATRIX_AUTO_SYNC` et à l'action manuelle ; médias officiels inchangés. |
+| Reprise / renouvellement Matrix | Conserver : SDK toujours 45.2, sans callback de compatibilité natif ; patch et contrôle du propriétaire nécessaires. |
+| Authentification MAS | Adapter le raccordement : conserver le routage séparé, combiner les URLs de callback officielles portant le compte attendu avec `matrixSsoRedirectUrl`. Le jeton administrateur officiel est disponible, mais ne remplace pas le routage utilisateur MAS. |
+| Google Meet | Conserver : aucun module équivalent pour les zones existantes ; cycle de vie et isolation média conservés. |
+| OpenID / locale | Adapter : adopter les nouvelles connexions/déconnexions officielles, garder le claim de nom et la locale calculée. Logout fournisseur reste désactivé par défaut. |
+| Groupes OIDC / édition | Conserver : absence de correspondance configurable équivalente ; UserInfo réévalué, groupes non associés exclus. |
+| Invitations externes | Conserver : aucun équivalent auto-hébergé avec TTL, portée carte et révocation ; interface Partager conservée avec les nouveaux conseils. |
+| URL de cartes | Conserver : autorisation officielle toujours limitée à `~/` ; support local de `_/` nécessaire. |
+| Types d'espace Back | Conserver : l'amont utilise encore `parse`, protection `safeParse` nécessaire. Adopter les optimisations de recherche des utilisateurs et le remplacement des couches Woka officiels. |
+| Avatars HD, catalogue, compagnons et Johan | Conserver : aucune résolution variable ni catalogue dynamique équivalent. Adopter les optimisations officielles des sprites et des bulles ; ancien composant de tutoriel supprimé remplacé par le nouveau moteur officiel. |
+| CI / construction / déploiement | Conserver : gardes du fork, Sentry optionnel, patches obligatoires et cache npm de construction. Le nouveau stage Brotli concerne l'image front séparée. Aucun ajout de service. |
+
+Sauvegarde préliminaire privée de la configuration effective, des images et des 32 empreintes Woka :
+`/Users/johancappi/.local/state/workadventure/deployments/pre-v1.36.1-20261221`.
+Back et Map Storage n'ont pas d'adresse IPv6 dans les réseaux Docker effectifs ; les autres paramètres sont conservés.
+Validation préparatoire : 305 tests Play et 40 tests Back réussis (2 ignorés), 50 tests Python réussis.
+Réinstallation propre : patches Matrix 45.2 et Phaser 4.2 appliqués. Trois tests locaux nécessitant un navigateur
+sont explicitement exécutés sous jsdom depuis la migration officielle des tests vers Node.
+Chrome : avatars 32/64/128, collisions, aperçus et stabilité du zoom validés.
+Contrôle MAS navigateur/desktop : le compte attendu est conservé dans le callback officiel via le routage MAS.
+Construction et déploiement : résultats à compléter après exécution.
 
 ## Examen de la v1.35.7 — 15 décembre 2026
 
@@ -605,12 +635,12 @@ renvoient `M_UNRECOGNIZED`, tandis que MAS les expose sur `account.eoloa.eu`.
 Pour retrouver les écarts sans confondre historique officiel et adaptations locales :
 
 ```sh
-git diff --name-status v1.35.7 HEAD
-git diff --stat v1.35.7 HEAD
+git diff --name-status v1.36.1 HEAD
+git diff --stat v1.36.1 HEAD
 git log --first-parent --oneline
 ```
 
-Remplacer `v1.35.7` par la référence mise à jour en tête de ce fichier. Examiner aussi `git diff` pour les
+Remplacer `v1.36.1` par la référence mise à jour en tête de ce fichier. Examiner aussi `git diff` pour les
 changements en cours. La comparaison est un outil d'inventaire : ne pas remettre en bloc tous les fichiers
 à la version officielle, ni considérer chaque ancien commit comme un correctif encore nécessaire.
 

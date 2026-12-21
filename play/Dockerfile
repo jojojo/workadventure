@@ -1,5 +1,5 @@
 # The "front" image of the previous deployment. Its hashed assets are carried over (see the "front" stage).
-ARG PREVIOUS_FRONT_IMAGE=nginx:1.31-alpine3.24
+ARG PREVIOUS_FRONT_IMAGE=alpine:3.24
 
 
 # protobuf build
@@ -43,6 +43,15 @@ RUN export NODE_OPTIONS="$NODE_OPTIONS" && \
     npm run build-iframe-api && \
     npm run build
 
+# The front files with a Brotli 11 copy (.br) of each text file, for nginx's brotli_static. Built on the build
+# platform: Brotli 11 is slow, and far slower under emulation. A copy keeps the original's modification time, so the
+# 60-day cleanup of the "front" stage removes both together.
+FROM builder AS front-files
+RUN apt-get update && apt-get install -y --no-install-recommends brotli && \
+    find play/dist/public -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.json' \
+        -o -name '*.svg' -o -name '*.wasm' -o -name '*.html' -o -name '*.webmanifest' \) -print0 | \
+    xargs -0 -n 1 -P "$(nproc)" brotli -q 11 -k
+
 # Previous front image: only its /usr/share/nginx/html/assets folder is used.
 FROM ${PREVIOUS_FRONT_IMAGE} AS previous-front
 RUN mkdir -p /usr/share/nginx/html/assets
@@ -50,13 +59,19 @@ RUN mkdir -p /usr/share/nginx/html/assets
 # "front" image: the static files, served by nginx (build with --target front).
 # It keeps the hashed files of the previous deployments for 60 days, so that pages rendered with an older
 # index.html (open tabs, a rollout in progress, a CDN miss) can still load their chunks.
-# nginx mainline branch: the patch version follows upstream automatically.
-FROM nginx:1.31-alpine3.24 AS front
+# Alpine's nginx rather than the official image: nginx.org publishes no Brotli module, Alpine does.
+FROM alpine:3.24 AS front
+RUN apk add --no-cache nginx nginx-mod-http-brotli && \
+    ln -sf /dev/stdout /var/log/nginx/access.log && \
+    ln -sf /dev/stderr /var/log/nginx/error.log
 COPY --from=previous-front /usr/share/nginx/html/assets /usr/share/nginx/html/assets
-COPY --from=builder /usr/src/play/dist/public /usr/share/nginx/html
+COPY --from=front-files /usr/src/play/dist/public /usr/share/nginx/html
 RUN find /usr/share/nginx/html/assets -type f -mtime +60 -delete
-COPY play/nginx-front.conf /etc/nginx/conf.d/default.conf
+COPY play/nginx-front.conf /etc/nginx/http.d/default.conf
+EXPOSE 80
+STOPSIGNAL SIGQUIT
 HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1/index.html || exit 1
+CMD ["nginx", "-g", "daemon off;"]
 
 # final production image (the default target)
 FROM node:24-trixie-slim

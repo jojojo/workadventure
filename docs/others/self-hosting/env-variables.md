@@ -47,6 +47,7 @@ Environment variables for the Play service (frontend and pusher).
 | `OPENID_PROFILE_SCREEN_PROVIDER` | No | URL of the 'profile' page (typically part of the optionnal Admin component) |
 | `OPENID_SCOPE` | No | OAuth2 scopes to request (space-separated). Defaults to 'openid email profile' |
 | `OPENID_PROMPT` | No | OpenID Connect prompt parameter (e.g., 'login', 'consent') |
+| `OPENID_LOGIN_BUTTON_PROMPT` | No | OpenID Connect prompt parameter added when the user clicks the Login button (not when a world requires a sign-in), so the provider asks them again instead of signing them straight back in. Defaults to 'select_account' for Google and Microsoft, 'login' for other providers |
 | `OPENID_ACCESS_TYPE` | No | OAuth2 'access_type' parameter sent on the authorization request (e.g. 'offline') |
 | `OPENID_USERNAME_CLAIM` | No | JWT claim to use as the username. Defaults to 'preferred_username' |
 | `OPENID_LOCALE_CLAIM` | No | JWT claim to use for user locale. Defaults to 'locale' |
@@ -56,6 +57,7 @@ Environment variables for the Play service (frontend and pusher).
 | `EXTERNAL_PRESENCE_API_TOKEN` | No | Dedicated credential for external-presence events at /external-module/event; never exposed to browsers |
 | `GUEST_INVITES_ORIGIN` | No | Public HTTPS origin for guest links and room scope, e.g. https://play.example.org |
 | `GUEST_INVITES_ENABLED` | No | Enable room-scoped, expiring guest invitations created by OIDC editors. Requires Redis. |
+| `OPENID_RP_INITIATED_LOGOUT` | No | Signing out of WorkAdventure also signs the user out of the OpenID provider (OpenID Connect RP-Initiated Logout), if it has an end_session_endpoint. Register PUSHER_URL/logout-callback at the provider as a post-logout redirect URI. Defaults to false |
 | `DISABLE_ANONYMOUS` | No | If true, anonymous users cannot access the platform. Defaults to false |
 | `PROMETHEUS_AUTHORIZATION_TOKEN` | No | The token to access the Prometheus metrics. |
 | `PROMETHEUS_PORT` | No | The port to access the Prometheus metrics. If not set, the default port is used AND an authorization token is required. |
@@ -68,12 +70,15 @@ Environment variables for the Play service (frontend and pusher).
 | `SKIP_CAMERA_PAGE` | No | Whether to skip the camera permission request page. Defaults to false. |
 | `DEFAULT_CAMERA_PRIVACY_SETTINGS` | No | Initial value of the camera privacy setting ('keep camera enabled when the tab is away') for users who have not set their own preference. Defaults to false. |
 | `DEFAULT_MICROPHONE_PRIVACY_SETTINGS` | No | Initial value of the microphone privacy setting ('keep microphone enabled when the tab is away') for users who have not set their own preference. Defaults to true. |
-| `BYPASS_PWA` | No | When true, LocalAdmin map details set bypassPwa so the client never shows the Web App install flow. Defaults to false. |
+| `BYPASS_APP` | No | When true, WorkAdventure never offers to install an app: neither the desktop app on a computer nor the Web App on a phone or a tablet. Defaults to BYPASS_PWA, then false. |
+| `BYPASS_PWA` | No | Former name of BYPASS_APP, still read when BYPASS_APP is not set. |
 | `PROVIDE_DEFAULT_WOKA_NAME` | No | How woka names are assigned: 'no' (manual input), 'random' (random name), 'fix' (use DEFAULT_WOKA_NAME), 'fix-plus-random-numbers' (use DEFAULT_WOKA_NAME with random numbers appended). |
 | `PROVIDE_DEFAULT_WOKA_TEXTURE` | No | How woka textures/avatars are assigned: 'no' (manual selection), 'random' (random texture), 'fix' (use DEFAULT_WOKA_TEXTURE). |
 | `ENABLE_SAY` | No | Whether the users can communicate via comics-style bubbles. Defaults to true. |
 | `ENABLE_ISSUE_REPORT` | No | Whether the feature 'issue report' is enabled or not on this room. Defaults to true. |
 | `ENABLE_TUTORIAL` | No | Whether the onboarding tutorial is enabled or not on this room. Defaults to true. |
+| `ONBOARDING_START_DELAY` | No | Seconds a user spends in a world before onboarding tips can start by themselves. Defaults to 30. |
+| `ONBOARDING_URL` | No | URL of a JSON file of onboarding tips and announcements (format: https://docs.workadventu.re/docs/schema/onboarding.json). Browsers fetch it, so its server must allow CORS. It is public. Its mistakes show in the browser console. Without it, only the built-in tips and announcements show. |
 | `ENABLE_OPENAPI_ENDPOINT` | No | Enable/disable the OpenAPI documentation endpoint. Defaults to false |
 | `ANALYTICS_FLUSH_INTERVAL_MS` | No | Interval in milliseconds between analytics batch flushes. Renamed from VIDEO_ANALYTICS_FLUSH_INTERVAL_MS: one queue now carries every analytics event, video quality samples included. Defaults to 10000 |
 | `ANALYTICS_TIMEOUT_MS` | No | HTTP timeout in milliseconds for analytics ingestion calls. Renamed from VIDEO_ANALYTICS_TIMEOUT_MS. Defaults to 2000 |
@@ -138,7 +143,8 @@ Environment variables for the Play service (frontend and pusher).
 | `MATRIX_PUBLIC_URI` | No | Matrix homeserver public URI |
 | `MATRIX_AUTHENTICATION_URI` | No | Optional MAS compatibility API root for Matrix login, refresh and logout; rooms remain on the homeserver |
 | `MATRIX_ADMIN_USER` | No | Matrix administrator username |
-| `MATRIX_ADMIN_PASSWORD` | No | Matrix administrator password |
+| `MATRIX_ADMIN_PASSWORD` | No | Matrix administrator password. Not used when MATRIX_ADMIN_ACCESS_TOKEN is set. |
+| `MATRIX_ADMIN_ACCESS_TOKEN` | No | Access token of the Matrix administrator. Takes precedence over MATRIX_ADMIN_PASSWORD: WorkAdventure uses it as is, without logging in. Required once Synapse delegates its authentication (MAS), where password login is not available. |
 | `MATRIX_DOMAIN` | No | Matrix server domain |
 | `MATRIX_AUTO_SYNC` | No | Enable automatic synchronization of WOKA avatar and display name to Matrix profile (default: true) |
 | `EMBEDLY_KEY` | No | Embedly API key for rich link previews |
@@ -170,6 +176,7 @@ Environment variables for the Back service (backend API).
 | `ENABLE_MAP_EDITOR` | No | Enable the built-in map editor. Defaults to false |
 | `HTTP_PORT` | No | HTTP port for the back service. Defaults to 8080 |
 | `GRPC_PORT` | No | gRPC port for the back service. Defaults to 50051 |
+| `GRPC_BIND_HOST` | No | Bind host for the back gRPC server. Defaults to `[::]` (all IPv6 and IPv4 addresses). Set to `0.0.0.0` if the kernel of the host has no IPv6, or the server fails to start. This server has no authentication: its port must not be reachable from outside your internal network, over IPv6 as well as IPv4. |
 | `MAX_PER_GROUP` | Yes | Maximum number of users in a bubble/group. Defaults to 4 |
 | `REDIS_HOST` | No | Redis server hostname or IP address |
 | `REDIS_PORT` | No | Redis server port. Defaults to 6379 |
@@ -221,6 +228,7 @@ Environment variables for the Map Storage service.
 | `MAX_UNCOMPRESSED_SIZE` | No | The maximum size of an uploaded file. This the total size of the uncompressed file (not the ZIP file). Defaults to 1GB |
 | `USE_DOMAIN_NAME_IN_PATH` | No | If true, the domain name will be used as a top level directory when fetching/storing files |
 | `PATH_PREFIX` | No | The prefix to strip if a reverse proxy is proxying calls to the map-storage from a path, e.g. /map-storage |
+| `GRPC_BIND_HOST` | No | Bind host for the map-storage gRPC server. Defaults to `[::]` (all IPv6 and IPv4 addresses). Set to `0.0.0.0` if the kernel of the host has no IPv6, or the server fails to start. This server has no authentication: its port must not be reachable from outside your internal network, over IPv6 as well as IPv4. |
 | `STORAGE_DIRECTORY` | No | Storage directory for the maps on physical disk. Used if S3 storage is not configured. |
 | `CACHE_CONTROL` | No | The cache-control HTTP header to be used for "normal" resources. Note: resources containing a hash in the name will be set to "immutable", whatever this setting is. |
 | `ENABLE_WEB_HOOK` | No | If true, the webhook will be called when a WAM file is created |

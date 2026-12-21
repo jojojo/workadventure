@@ -9,7 +9,7 @@ redondante, après vérification et migration éventuelle.
 
 ## Référence et états
 
-- Dernière release officielle fusionnée : **`v1.36.1`**, synchronisation du 21 décembre 2026 ; déploiement en cours de validation.
+- Dernière release officielle fusionnée : **`v1.36.1`** (`5f752fde8`), synchronisation et déploiement confirmés le 21 décembre 2026.
 - Dernière fonctionnalité spécifique commitée à la création de cet inventaire : Google Meet, `80bf3c9e6`.
 - Inventaire établi le **29 octobre 2026** à partir de `git diff v1.34.4 HEAD` et des changements locaux.
 - La reprise de session Matrix et les salles Google Meet sont déployées depuis le 2 novembre 2026 ; leur validation avec un compte réel reste à confirmer.
@@ -18,7 +18,32 @@ redondante, après vérification et migration éventuelle.
 
 Mettre cette référence et les états à jour après chaque fusion, remplacement ou commit concerné.
 
-## Dernier déploiement confirmé — 15 décembre 2026, v1.35.7
+## Dernier déploiement confirmé — 21 décembre 2026, v1.36.1
+
+- Code applicatif **`69b66bd84`**, release officielle **v1.36.1** fusionnée, commit propre et poussé.
+- Play/Back du fork : `registry.eoloa.eu/workadventure-{play,back}:v1.36.1-69b66bd84`, construits depuis
+  une archive Git pour linux/amd64, publiés et vérifiés par tag/digest. Map Storage officiel v1.36.1.
+- Validation du déploiement : **289 tests Play et 40 tests Back réussis (2 ignorés)**, TypeScript Play/Back,
+  Svelte sans erreur/avertissement et i18n réussis. Contrôles supplémentaires des parcours OpenID logout,
+  du fournisseur Matrix et des validateurs réussis ; 50 tests Python d'outillage réussis.
+- Réinstallation propre et application des patches SDK Matrix/Phaser vérifiées localement et dans le builder.
+  Types i18n et API iframe reconstruits pour les hooks, tous réussis ; les déclarations générées ne sont pas commitées.
+- Chrome : avatars 32/64/128, collisions, aperçus et zoom validés ; bulles WebGL et Canvas,
+  affichage/masquage/verrouillage/destruction et nettoyage des textures validés sur le vrai Phaser.
+- Production : six services sains, zéro redémarrage, images/paramètres/volumes/endpoints validés trois fois.
+  Les 32 fichiers personnalisés sont identiques par SHA-256, les 31 PNG publics et `hall.wam` / `hall.tmj` répondent.
+- Configuration MAS, synchronisation automatique du profil désactivée, droits `r-cto` et invitations conservés.
+  Les API publiques Synapse et MAS répondent. L'avertissement administrateur `M_BAD_JSON` connu persiste
+  (identifiants administrateur absents) ; aucune erreur fatale détectée dans les logs applicatifs.
+- Parcours invité Chrome en production : prénom, entrée sans Cloudron, tags vides, édition refusée,
+  jeton limité à l'onglet, autre carte refusée, carte affichée et WebSocket connecté. Révocation depuis un
+  autre processus : connexion fermée et nouvel accès refusé (403). Invitation de contrôle révoquée.
+- Reprise Matrix avec le compte réel et appels 3CX/Meet : validation utilisateur restante.
+- Retour arrière privé : `/Users/johancappi/.local/state/workadventure/deployments/v1.36.1-69b66bd84-y8cq8y74`.
+  Sauvegarde préliminaire et preuves navigateur :
+  `/Users/johancappi/.local/state/workadventure/deployments/pre-v1.36.1-20261221`.
+
+## Déploiement précédent — 15 décembre 2026, v1.35.7
 
 - Code applicatif **`17f989461`**, release officielle **v1.35.7** (`5af4c0558`) fusionnée.
 - Play/Back du fork : `registry.eoloa.eu/workadventure-{play,back}:v1.35.7-17f989461`, construits depuis
@@ -199,7 +224,10 @@ Réinstallation propre : patches Matrix 45.2 et Phaser 4.2 appliqués. Trois tes
 sont explicitement exécutés sous jsdom depuis la migration officielle des tests vers Node.
 Chrome : avatars 32/64/128, collisions, aperçus et stabilité du zoom validés.
 Contrôle MAS navigateur/desktop : le compte attendu est conservé dans le callback officiel via le routage MAS.
-Construction et déploiement : résultats à compléter après exécution.
+Construction, publication et déploiement réussis depuis `69b66bd84` ; voir le dernier déploiement confirmé.
+Validation finale : 289 tests Play, 40 tests Back (2 ignorés), TypeScript/Svelte/i18n et hooks réussis.
+Les types i18n et les déclarations iframe doivent être générés avant les hooks après installation propre.
+Chrome WebGL/Canvas et parcours invité/révocation en production réussis, empreintes des 32 fichiers inchangées.
 
 ## Examen de la v1.35.7 — 15 décembre 2026
 
